@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="120" viewBox="0 0 1200 120" role="img" aria-labelledby="title desc">
+  <title id="title">01 Live Spatial Showcase</title>
+  <desc id="desc">Section header for the live interactive views of SBD 2024 FORGE.</desc>
+  <rect width="1200" height="120" rx="18" fill="#07090D" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.2"/>
+  <rect x="36" y="42" width="12" height="36" rx="2" fill="#E04F16"/>
+  <text x="68" y="54" fill="#E04F16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" letter-spacing="2">01 // SPATIAL PROOF</text>
+  <text x="68" y="92" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="38" font-weight="700">Light Studio Hero → Dark 3D Vault → Zero-Occlusion HUD</text>
+</svg>

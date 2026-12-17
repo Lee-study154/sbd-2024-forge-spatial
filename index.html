@@ -1,0 +1,2667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SBD 2024 FORGE :: Spatial Three.js Experience v2.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg: #040507;
+    --ink: #F5F6F8;
+    --ink-dim: rgba(245, 246, 248, 0.58);
+    --ink-mute: rgba(245, 246, 248, 0.34);
+    --line: rgba(255, 255, 255, 0.11);
+    --orange: #E04F16;
+    --orange-bright: #FF6324;
+    --silver: #CBD2DC;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --disp: 'Barlow Condensed', sans-serif;
+    --rgb-shift: 0px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ==================== 1. SITE ENTRANCE PRELOADER (UNIFIED FORGE ORANGE / WHITE / SILVER) ==================== */
+  #preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    pointer-events: auto;
+    overflow: hidden;
+  }
+  .pre-half {
+    position: absolute;
+    left: 0; right: 0;
+    height: 50%;
+    background: #050608;
+    transition: transform 0.78s cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  .pre-half.top { top: 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .pre-half.bot { bottom: 0; border-top: 1px solid rgba(255,255,255,0.06); }
+  #preloader.split .pre-half.top { transform: translateY(-102%); }
+  #preloader.split .pre-half.bot { transform: translateY(102%); }
+
+  .pre-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+    background-size: 33.333vw 33.333vh;
+    transition: opacity 0.42s ease;
+  }
+  #preloader.split .pre-grid,
+  #preloader.split .pre-hud { opacity: 0; }
+
+  .pre-node {
+    position: absolute;
+    width: 5px; height: 5px;
+    background: #FFFFFF;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 10px rgba(255,255,255,0.45);
+  }
+  .pre-dither {
+    position: absolute;
+    top: 26px; right: 26px;
+    display: grid;
+    grid-template-columns: repeat(4, 3px);
+    gap: 3px;
+    opacity: 0.7;
+  }
+  .pre-dither i { display: block; width: 3px; height: 3px; background: #fff; }
+  .pre-dither i.o { background: var(--orange); }
+  .pre-dither i.dim { opacity: 0.22; }
+
+  /* Unified Forge Orange + White + Silver Laser Ignition (zero blue!) */
+  .pre-laser-wrap {
+    position: absolute;
+    left: 0; right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  #preloader.split .pre-laser-wrap { opacity: 0; }
+  .pre-laser {
+    position: absolute;
+    width: 100%;
+    height: 1.5px;
+    transform-origin: center;
+    transform: scaleX(0);
+    transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .pre-laser.c-orange { background: var(--orange); top: 2px; opacity: 0.9; filter: blur(0.4px); }
+  .pre-laser.c-core   { background: #FFFFFF; top: 4px; box-shadow: 0 0 18px rgba(255,255,255,0.85); }
+  .pre-laser.c-silver { background: rgba(203, 210, 220, 0.65); top: 6px; }
+  #preloader.ignite .pre-laser { transform: scaleX(1); }
+
+  .pre-logo {
+    position: absolute;
+    left: 50%;
+    top: calc(50% - 62px);
+    transform: translate(-50%, -50%);
+    width: 138px;
+    transition: opacity 0.38s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #preloader.split .pre-logo { opacity: 0; transform: translate(-50%, -86px) scale(0.95); }
+  .pre-logo svg path {
+    fill: rgba(224, 79, 22, 0);
+    stroke: #FFFFFF;
+    stroke-width: 8;
+    stroke-dasharray: 2800;
+    stroke-dashoffset: 2800;
+    transition: stroke-dashoffset 1.05s cubic-bezier(0.22, 1, 0.36, 1), fill 0.4s ease 0.72s, stroke 0.4s ease 0.72s;
+  }
+  #preloader.ignite .pre-logo svg path {
+    stroke-dashoffset: 0;
+    fill: #E04F16;
+    stroke: rgba(255, 255, 255, 0.35);
+  }
+
+  .pre-hud { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.35s ease; }
+  .pre-count {
+    position: absolute;
+    left: 30px; bottom: 24px;
+    font-family: var(--mono);
+    font-size: clamp(34px, 4.4vw, 56px);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    color: #FFFFFF;
+  }
+  .pre-meta {
+    position: absolute;
+    right: 30px; bottom: 32px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    color: rgba(255,255,255,0.52);
+    text-align: right;
+    line-height: 1.7;
+  }
+  .pre-meta span { color: var(--orange); }
+
+  /* ==================== 2. UNIFIED THREE.JS 3D CANVAS ==================== */
+  #threeCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    display: block;
+    cursor: grab;
+  }
+  #threeCanvas:active { cursor: grabbing; }
+
+  /* ==================== 3. BORDERLESS OPTION C HERO (FRG-10 WHITE WARPED GRID -> DARK ECLIPSE) ==================== */
+  #heroLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    perspective: 1400px;
+    overflow: hidden;
+  }
+  /* Layer 2: Giant Architectural Typography Plane Behind Cutout Athletes & Chrome Ribbon */
+  #heroBackTypo {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 9.2vh;
+    will-change: transform, opacity;
+  }
+  .hbt-eyebrow {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.34em;
+    color: var(--orange);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .hbt-sbd-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 6px;
+    color: #111317;
+  }
+  .hbt-sbd-row svg { height: 32px; width: auto; display: block; }
+  .hbt-line { width: 58px; height: 1px; background: currentColor; opacity: 0.26; }
+  .hbt-year {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.34em;
+    opacity: 0.88;
+  }
+  .hbt-giant {
+    font-family: var(--disp);
+    font-size: clamp(132px, 19vw, 278px);
+    font-weight: 900;
+    line-height: 0.82;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #111317;
+    text-shadow: 0 18px 50px rgba(0, 0, 0, 0.06);
+    user-select: none;
+  }
+  .hbt-motto {
+    margin-top: 14px;
+    font-family: var(--mont);
+    font-size: clamp(9.5px, 0.9vw, 12px);
+    font-weight: 800;
+    letter-spacing: 0.36em;
+    color: var(--orange);
+    text-transform: uppercase;
+  }
+
+  /* Layer 3: Borderless Bottom-Anchored WebGL KV-A POM Composite (Zero Frame!) */
+  #heroKvWrap {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    will-change: transform, opacity;
+  }
+  #heroGl { display: block; will-change: transform; }
+
+  /* Layer 4: Foreground 3D Chalk Particles */
+  #heroChalk {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 7;
+  }
+
+  .scroll-whisper {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 25;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: rgba(245, 246, 248, 0.72);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(8, 10, 14, 0.45);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    pointer-events: none;
+    transition: opacity 0.3s ease, color 0.3s ease, background 0.3s ease;
+  }
+  .scroll-whisper .cross { color: var(--orange); font-size: 12px; }
+  body.theme-light .scroll-whisper {
+    color: #111317;
+    background: rgba(255, 255, 255, 0.76);
+    border: 1px solid rgba(17, 19, 23, 0.12);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+  }
+
+  /* ==================== 4. FIXED TOP STRAND NAV ==================== */
+  .strand-nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 76px;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 70;
+    pointer-events: none;
+  }
+  .brand-btn {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    opacity: 0.94;
+    transition: opacity 0.2s;
+  }
+  .brand-btn:hover { opacity: 1; }
+  .brand-btn svg { height: 21px; width: auto; display: block; }
+  .brand-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    padding-left: 12px;
+    border-left: 1px solid rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.8);
+    transition: color 0.35s ease, border-color 0.35s ease;
+  }
+  body.theme-light .brand-tag {
+    border-left-color: rgba(17, 19, 23, 0.22);
+    color: #111317;
+  }
+
+  .nav-pill-wrap {
+    pointer-events: auto;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    backdrop-filter: blur(16px) saturate(1.3);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+  }
+  body.theme-light .nav-pill-wrap {
+    background: rgba(255, 255, 255, 0.78);
+    border-color: rgba(17, 19, 23, 0.12);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  }
+  .nav-pill-bg {
+    position: absolute;
+    top: 4px; bottom: 4px; left: 4px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    box-shadow: 0 0 22px rgba(255, 255, 255, 0.25);
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), background 0.35s ease;
+    z-index: 0;
+  }
+  body.theme-light .nav-pill-bg {
+    background: #111317;
+    box-shadow: 0 4px 14px rgba(17, 19, 23, 0.22);
+  }
+  .nav-pill-wrap button {
+    position: relative;
+    z-index: 1;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.62);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    padding: 7px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.24s ease;
+    text-transform: uppercase;
+  }
+  .nav-pill-wrap button.active { color: #050608; }
+  body.theme-light .nav-pill-wrap button { color: rgba(17, 19, 23, 0.62); }
+  body.theme-light .nav-pill-wrap button.active { color: #FFFFFF; }
+
+  /* ==================== 5. 3D STRAND RIGHT READOUT & 1PX OBLIQUE LEADER ==================== */
+  #leaderSvg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 18;
+  }
+  .strand-info {
+    position: fixed;
+    left: 56%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: min(450px, 37vw);
+    z-index: 22;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.38s ease;
+  }
+  .strand-info.visible { opacity: 1; pointer-events: auto; }
+  .strand-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--orange);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .strand-kicker span.dim { color: var(--ink-mute); }
+  .strand-title {
+    font-family: var(--sans);
+    font-size: clamp(34px, 4.1vw, 60px);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.03;
+    color: #FFFFFF;
+    margin-bottom: 14px;
+  }
+  .strand-sub {
+    font-size: 14px;
+    line-height: 1.62;
+    color: var(--ink-dim);
+    margin-bottom: 22px;
+    max-width: 390px;
+  }
+  .strand-meta-row {
+    display: flex;
+    gap: 24px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    margin-bottom: 22px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+  .strand-meta-row div span { display: block; color: var(--ink-mute); margin-bottom: 4px; }
+  .strand-meta-row div strong { color: #FFFFFF; font-weight: 600; }
+  .strand-open-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 10px 18px;
+    background: rgba(224, 79, 22, 0.12);
+    border: 1px solid var(--orange);
+    color: #FFFFFF;
+    cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+    transition: all 0.2s ease;
+  }
+  .strand-open-btn:hover {
+    background: var(--orange);
+    box-shadow: 0 0 28px rgba(224, 79, 22, 0.45);
+  }
+
+  /* ==================== 6. NON-INTRUSIVE PERIPHERAL PROGRESS & UNIFIED 1PX ICONS ==================== */
+  .vernier-rail {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 65;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+    padding: 8px 0;
+  }
+  .vernier-tick { display: flex; align-items: center; gap: 7px; cursor: pointer; padding: 2px 0; }
+  .vernier-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--orange);
+    opacity: 0;
+    transform: translateX(4px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+  }
+  .vernier-tick.active .vernier-label,
+  .vernier-tick:hover .vernier-label { opacity: 1; transform: translateX(0); }
+  .vernier-bar {
+    width: 7px;
+    height: 1.5px;
+    background: rgba(255, 255, 255, 0.22);
+    transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s;
+  }
+  body.theme-light .vernier-bar { background: rgba(17, 19, 23, 0.24); }
+  .vernier-tick:hover .vernier-bar { width: 13px; background: rgba(224, 79, 22, 0.72); }
+  .vernier-tick.active .vernier-bar {
+    width: 22px;
+    height: 2px;
+    background: var(--orange);
+    box-shadow: 0 0 10px rgba(224, 79, 22, 0.65);
+  }
+
+  .peri-hud {
+    position: fixed;
+    left: 24px;
+    bottom: 18px;
+    z-index: 65;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(8, 10, 14, 0.62);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: rgba(255, 255, 255, 0.68);
+    pointer-events: none;
+    transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+  }
+  body.theme-light .peri-hud {
+    background: rgba(255, 255, 255, 0.80);
+    border-color: rgba(17, 19, 23, 0.12);
+    color: rgba(17, 19, 23, 0.78);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.06);
+  }
+  .peri-icon { width: 15px; height: 15px; display: flex; align-items: center; justify-content: center; }
+  .peri-icon svg { width: 14px; height: 14px; display: block; }
+  .led-strip { display: flex; align-items: flex-end; gap: 3px; height: 10px; }
+  .led-seg { width: 2px; height: 6px; background: rgba(255, 255, 255, 0.16); transition: height 0.22s, background 0.22s; }
+  body.theme-light .led-seg { background: rgba(17, 19, 23, 0.16); }
+  .led-seg.lit { background: rgba(255, 255, 255, 0.64); height: 8px; }
+  body.theme-light .led-seg.lit { background: rgba(17, 19, 23, 0.68); }
+  .led-seg.cur { background: var(--orange) !important; height: 11px; box-shadow: 0 0 8px var(--orange); }
+  .peri-pct { font-variant-numeric: tabular-nums; min-width: 34px; color: var(--orange); font-weight: 700; }
+
+  /* ==================== 7. DETAIL CASE STUDY OVERLAY (UNIFIED FORGE OPTICAL GLASS — ZERO BLUE!) ==================== */
+  .prism-glass {
+    position: relative;
+    border-radius: 14px;
+    background: rgba(8, 10, 14, 0.62);
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow:
+      0 34px 90px rgba(0, 0, 0, 0.74),
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      inset 0 -1px 0 rgba(224, 79, 22, 0.26);
+    overflow: hidden;
+  }
+  /* Unified Silver / Pure White / Forge Ember Orange glass bevel (zero stray cyan/blue!) */
+  .prism-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(
+      130deg,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(203, 210, 220, 0.52) 32%,
+      rgba(224, 79, 22, 0.85) 56%,
+      rgba(255, 255, 255, 0.86) 84%,
+      rgba(203, 210, 220, 0.62) 100%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .prism-sheen {
+    position: absolute;
+    inset: -40%;
+    background: linear-gradient(118deg, transparent 34%, rgba(255,255,255,0.05) 44%, rgba(255,255,255,0.2) 50%, rgba(224,79,22,0.06) 54%, transparent 64%);
+    transform: translate3d(var(--sx, 0px), var(--sy, 0px), 0);
+    pointer-events: none;
+    z-index: 4;
+    transition: transform 0.2s ease-out;
+  }
+
+  .overlay-view {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(4, 5, 7, 0.86);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(18px);
+    transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto;
+    overflow-x: hidden;
+    user-select: text;
+  }
+  .overlay-view.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .detail-inner { max-width: 1200px; margin: 0 auto; padding: 108px 54px 96px 36px; }
+
+  /* Unified Warm Orange + White scroll chromatic dispersion (zero blue!) */
+  .chroma-text {
+    text-shadow:
+      calc(var(--rgb-shift) * -1) 0 0 rgba(255, 255, 255, 0.55),
+      var(--rgb-shift) 0 0 rgba(224, 79, 22, 0.85);
+    transition: text-shadow 0.08s linear;
+  }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: none;
+    color: var(--ink-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-bottom: 18px;
+    transition: color 0.2s;
+  }
+  .back-link:hover { color: #fff; }
+
+  .detail-hero-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.65fr);
+    gap: 44px;
+    align-items: center;
+    margin-bottom: 78px;
+  }
+  @media (max-width: 900px) { .detail-hero-row { grid-template-columns: 1fr; } }
+  .detail-hero-card { padding: 34px 38px 30px; }
+  .dh-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; color: var(--ink-mute); margin-bottom: 30px; }
+  .dh-client { font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em; color: var(--ink-dim); text-transform: uppercase; margin-bottom: 10px; }
+  .dh-title { font-size: clamp(36px, 4.3vw, 56px); font-weight: 400; letter-spacing: -0.03em; line-height: 1.06; color: #fff; margin-bottom: 16px; }
+  .dh-summary { font-size: 16px; line-height: 1.62; color: rgba(245,246,248,0.82); max-width: 560px; margin-bottom: 30px; }
+  .dh-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.14); }
+  .dh-meta span { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; color: var(--ink-mute); margin-bottom: 6px; text-transform: uppercase; }
+  .dh-meta strong { font-size: 14px; font-weight: 500; color: #fff; }
+
+  .prism-emblem-stage { height: 280px; display: flex; align-items: center; justify-content: center; perspective: 900px; }
+  .prism-emblem-3d { width: 236px; transform-style: preserve-3d; will-change: transform; filter: drop-shadow(0 0 24px rgba(255,255,255,0.18)) drop-shadow(0 0 18px rgba(224,79,22,0.34)); }
+  .prism-emblem-3d svg { width: 100%; height: auto; display: block; }
+
+  .d-section {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    gap: 32px;
+    padding: 44px 0 60px;
+    border-top: 1px solid var(--line);
+  }
+  @media (max-width: 820px) { .d-section { grid-template-columns: 1fr; gap: 16px; } }
+  .d-sec-num { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; color: var(--ink-mute); }
+  .d-sec-kicker { font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em; color: var(--ink-dim); text-transform: uppercase; margin-bottom: 22px; }
+  .d-overview-copy { font-size: clamp(20px, 2.2vw, 27px); font-weight: 400; line-height: 1.5; letter-spacing: -0.015em; color: rgba(245,246,248,0.92); max-width: 780px; }
+  .d-overview-copy + .d-overview-copy { margin-top: 20px; font-size: 16px; color: var(--ink-dim); }
+
+  .specimen-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .spec-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .spec-btn {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    padding: 7px 13px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.04);
+    color: var(--ink-dim);
+    cursor: pointer;
+    clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+    transition: all 0.18s;
+  }
+  .spec-btn:hover { color: #fff; border-color: rgba(255,255,255,0.5); }
+  .spec-btn.active { background: #fff; color: #050608; border-color: #fff; }
+
+  .specimen-workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 316px;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 1080px) {
+    .specimen-workbench { grid-template-columns: 1fr; }
+  }
+
+  .specimen-stage {
+    position: relative;
+    width: 100%;
+    max-width: 780px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+  .specimen-stage img.spec-img { width: 100%; height: auto; display: block; user-select: none; }
+
+  .ddamn-layer { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.25s; }
+  .ddamn-layer.hidden { opacity: 0; }
+  .ddamn-top { position: absolute; top: 3.0%; left: 50%; transform: translateX(-50%); text-align: center; font-family: var(--disp); font-weight: 900; line-height: 0.94; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+  .ddamn-top.safe-right { left: auto; right: 5%; transform: none; text-align: right; }
+  .ddamn-top .l1 { font-size: clamp(18px, 2.25vw, 30px); display: block; }
+  .ddamn-top .l2 { font-size: clamp(9.5px, 1vw, 12px); letter-spacing: 0.24em; display: block; margin-top: 3px; opacity: 0.8; }
+  .ddamn-layer.is-land .ddamn-top { top: 2.2%; }
+  .ddamn-layer.is-land .ddamn-top .l1 { font-size: clamp(15px, 1.85vw, 23px); }
+  .ddamn-layer.is-land .ddamn-top .l2 { font-size: 9.5px; margin-top: 2px; }
+  .ddamn-bot { position: absolute; left: 4.5%; right: 4.5%; bottom: 3.2%; display: flex; justify-content: space-between; font-family: var(--mono); font-size: clamp(9px, 1vw, 11px); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+  .ddamn-layer.track-a { color: #E04F16; }
+  .ddamn-layer.track-b { color: #111317; }
+
+  /* ==================== 8. ZERO-OCCLUSION OPTICAL-TRACKER HUD + SIDE TELEMETRY DOCK ==================== */
+  .cv-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    transition: opacity 0.25s ease;
+  }
+  .cv-overlay.hidden { opacity: 0; pointer-events: none !important; }
+
+  /* Full-plate SVG layer for 1px dashed curved Bezier arcs + inline > chevrons */
+  .cv-arcs-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .cv-arc-halo {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.72);
+    stroke-width: 3.2;
+    stroke-dasharray: 6 6;
+    opacity: 0.75;
+    animation: dashFlow 16s linear infinite;
+  }
+  .cv-arc-path {
+    fill: none;
+    stroke: #111317;
+    stroke-width: 1.25;
+    stroke-dasharray: 6 6;
+    opacity: 0.88;
+    animation: dashFlow 16s linear infinite;
+  }
+  @keyframes dashFlow {
+    from { stroke-dashoffset: 0; }
+    to   { stroke-dashoffset: -192; }
+  }
+
+  /* 1px Sharp Compact Rectangular Tracking Bounding Box (ZERO opaque text blocks on artwork!) */
+  .cv-bbox {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    border: 1.2px solid #111317;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.58), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.02);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+  .cv-bbox:hover {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.78), 0 0 14px rgba(224, 79, 22, 0.25);
+  }
+  .cv-bbox.active {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85), 0 0 16px rgba(224, 79, 22, 0.3);
+    background: rgba(224, 79, 22, 0.045);
+    z-index: 15;
+  }
+  /* Center tiny tracking dot */
+  .cv-dot {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 4.5px; height: 4.5px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: #111317;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92);
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .cv-bbox.active .cv-dot {
+    background: var(--orange);
+    box-shadow: 0 0 0 2px #FFFFFF, 0 0 10px rgba(224, 79, 22, 0.85);
+  }
+
+  /* Ultra-compact Flush Coordinate Chip (01 · x:799 y:532) — never blocks product or logo! */
+  .cv-coord-chip {
+    position: absolute;
+    left: -1px;
+    bottom: calc(100% + 2px);
+    background: #111317;
+    color: #FFFFFF;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 1.5px 5.5px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    transition: background 0.2s;
+  }
+  .cv-bbox.chip-right .cv-coord-chip { left: auto; right: -1px; }
+  .cv-bbox.chip-bot .cv-coord-chip { bottom: auto; top: calc(100% + 2px); }
+  .cv-bbox.active .cv-coord-chip {
+    background: var(--orange);
+    color: #FFFFFF;
+  }
+
+  /* Subtle CRT Scan-Glitch micro bar hugging active box corner */
+  .cv-glitch-bar {
+    position: absolute;
+    height: 6px;
+    width: 46%;
+    right: -1px;
+    bottom: -10px;
+    background:
+      repeating-linear-gradient(0deg, rgba(17,19,23,0.18) 0 1px, transparent 1px 2px),
+      rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(17, 19, 23, 0.16);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+  }
+  .cv-bbox.chip-bot .cv-glitch-bar { bottom: auto; top: -10px; }
+  .cv-bbox.active .cv-glitch-bar { opacity: 1; }
+
+  /* Dedicated Side Telemetry Dock (Zero Occlusion of Product/Logo + Full White ASCII-Noise Aesthetic!) */
+  .cv-telemetry-dock {
+    position: sticky;
+    top: 86px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: opacity 0.25s ease;
+  }
+  .cv-telemetry-dock.hidden { opacity: 0.28; pointer-events: none; }
+  .cv-dock-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--ink-mute);
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    text-transform: uppercase;
+  }
+  .cv-dock-header strong { color: #FFFFFF; font-weight: 600; }
+
+  .cv-dock-card {
+    position: relative;
+    background: rgba(16, 18, 22, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-left: 3px solid rgba(255, 255, 255, 0.28);
+    padding: 12px 14px 13px;
+    cursor: pointer;
+    transition: background 0.24s ease, border-color 0.24s ease, transform 0.22s ease, box-shadow 0.24s ease;
+  }
+  .cv-dock-card:hover {
+    border-color: rgba(255, 255, 255, 0.42);
+    border-left-color: var(--orange);
+  }
+  .cv-dock-card.active {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: rgba(255, 255, 255, 0.95);
+    border-left: 3.5px solid var(--orange);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(224, 79, 22, 0.18);
+    transform: translateX(-3px);
+  }
+  .cv-dock-noise {
+    font-family: var(--mono);
+    font-size: 7.5px;
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.26);
+    white-space: nowrap;
+    overflow: hidden;
+    margin-bottom: 7px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .cv-dock-card.active .cv-dock-noise {
+    color: rgba(17, 19, 23, 0.36);
+    border-bottom-color: rgba(17, 19, 23, 0.12);
+  }
+  .cv-dock-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+  }
+  .cv-dock-kind {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--orange);
+    text-transform: uppercase;
+  }
+  .cv-dock-coord {
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 1.5px 5.5px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.7);
+    font-variant-numeric: tabular-nums;
+  }
+  .cv-dock-card.active .cv-dock-coord {
+    background: #111317;
+    color: #FFFFFF;
+  }
+  .cv-dock-title {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin-bottom: 6px;
+    letter-spacing: 0.01em;
+  }
+  .cv-dock-card.active .cv-dock-title { color: #111317; }
+  .cv-dock-desc {
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.62;
+    color: rgba(245, 246, 248, 0.62);
+  }
+  .cv-dock-card.active .cv-dock-desc { color: rgba(17, 19, 23, 0.8); }
+  .cv-dock-hint {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    color: var(--ink-mute);
+    line-height: 1.5;
+    padding-top: 4px;
+  }
+
+  /* 2.4x Precision Loupe */
+  .loupe {
+    position: absolute;
+    width: 164px; height: 164px;
+    border-radius: 50%;
+    border: 1.5px solid #FFFFFF;
+    box-shadow: 0 18px 46px rgba(0,0,0,0.45), inset 0 0 14px rgba(224,79,22,0.22);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 16;
+    transform: translate(-50%, -50%);
+    background-repeat: no-repeat;
+    transition: opacity 0.15s;
+  }
+  .loupe.show { opacity: 1; }
+
+  .stills-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  @media (max-width: 780px) { .stills-grid { grid-template-columns: repeat(2, 1fr); } }
+  .still-item { cursor: pointer; }
+  .still-thumb { aspect-ratio: 4 / 3; border-radius: 8px; background: #FFFFFF; overflow: hidden; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.14); transition: transform 0.3s cubic-bezier(0.22,1,0.36,1), border-color 0.3s; }
+  .still-item:hover .still-thumb { transform: translateY(-4px); border-color: rgba(255,255,255,0.55); }
+  .still-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .still-cap { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--ink-mute); text-transform: uppercase; }
+  .still-item:hover .still-cap { color: #fff; }
+
+  .next-project-btn { background: none; border: none; text-align: left; cursor: pointer; color: #fff; display: block; width: 100%; padding: 8px 0; }
+  .next-row { display: flex; align-items: center; gap: 18px; }
+  .next-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 18px var(--orange); flex-shrink: 0; }
+  .next-title { font-size: clamp(28px, 3.6vw, 48px); font-weight: 400; letter-spacing: -0.025em; transition: color 0.2s, transform 0.25s; }
+  .next-project-btn:hover .next-title { color: var(--orange); transform: translateX(8px); }
+  .next-sub { margin-top: 10px; margin-left: 29px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; color: var(--ink-mute); text-transform: uppercase; }
+  .detail-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 28px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; color: var(--ink-mute); }
+
+  #view-about { display: flex; align-items: center; justify-content: center; padding: 96px 32px 48px; }
+  .about-card { max-width: 780px; width: 100%; padding: 42px 46px; }
+  .about-card h1 { font-size: clamp(30px, 3.8vw, 48px); font-weight: 400; letter-spacing: -0.03em; margin: 14px 0 20px; }
+  .about-card p { font-size: 15.5px; line-height: 1.72; color: var(--ink-dim); margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 1. SITE ENTRANCE PRELOADER ==================== -->
+<div id="preloader">
+  <div class="pre-half top"></div>
+  <div class="pre-half bot"></div>
+  <div class="pre-grid">
+    <span class="pre-node" style="left:33.333%;top:33.333%"></span>
+    <span class="pre-node" style="left:66.666%;top:33.333%"></span>
+    <span class="pre-node" style="left:33.333%;top:66.666%"></span>
+    <span class="pre-node" style="left:66.666%;top:66.666%"></span>
+  </div>
+  <div class="pre-hud">
+    <div class="pre-dither">
+      <i class="o"></i><i></i><i class="dim"></i><i></i>
+      <i></i><i class="dim"></i><i></i><i class="o"></i>
+      <i class="dim"></i><i></i><i></i><i class="dim"></i>
+    </div>
+    <div class="pre-logo">
+      <svg viewBox="0 0 663.8 288.8" xmlns="http://www.w3.org/2000/svg">
+        <path d="M356.5,100.3c0-7.9-6.5-14-13.7-14h-42.4v28.7h42.4c7.2,0,13.7-6.5,13.7-14.7Z"/>
+        <path d="M344.9,171.1h-44.5v31.1h44.5c9.9,0,16.1-6.8,16.1-15.4s-6.2-15.7-16.1-15.7Z"/>
+        <path d="M624.8,46.2C597.5,16.4,560,0,519.3,0H98.6c-27,0-52.1,10.6-70.7,29.7-8.8,9.1-15.7,19.6-20.5,31.4C2.5,73.1,0,85.7,0,98.6v190.2h519.3c40.6,0,78-16.2,105.2-45.5,12.4-13.4,22.2-28.9,29-46s10.3-34.9,10.3-52.9c0-35.5-14.3-71.2-39-98.2ZM519.3,258.6h-90.7v-36.7c-4.3,11.8-21.1,36.7-57.4,36.7h-139.9v-36.7c-9.3,19.6-30.2,36.7-75.7,36.7H30.2v-63c0,0,128.3,0,128.3,0h.1c3.3,0,6.1-2.2,6.9-5.2.2-.7.3-1.4.3-2.3-.1-3.2-2.3-6-6-6.9-14.5-3.3-48.5-9.7-61.3-12.3-25.2-5.2-68.4-16.7-68.4-70.4S59,30.1,98.5,30.1h126l-11.1,63.2-106.4.2c-.5,0-1,.1-1.4.1s-.2.1-.3.1-.2.1-.3.1c-3,.9-5.1,3.6-5.1,6.9v.8c.1,2.8,1.9,5.5,5.6,6.3,3.8.9,40.4,7.9,65.5,13.1,16.4,3.4,47.3,10.5,60.3,36.7V30.1h136c24.9,0,53.9,19.7,53.9,58.2s-12.2,42.8-36.3,52.9c20.8,4.4,36.7,17.9,43.7,35V30.1h90.7c69.8,0,114.3,59.1,114.3,114.2,0,56.8-45.2,114.3-114.3,114.3Z"/>
+        <path d="M519.3,93h-21.6v102.6h21.3c27.3,0,51.5-22.1,51.5-50.8-.1-29.8-24.8-51.8-51.2-51.8Z"/>
+      </svg>
+    </div>
+    <div class="pre-laser-wrap">
+      <div class="pre-laser c-orange"></div>
+      <div class="pre-laser c-core"></div>
+      <div class="pre-laser c-silver"></div>
+    </div>
+    <div class="pre-count" id="preCount">000%</div>
+    <div class="pre-meta">
+      <div>SYS // <span>FORGE_2024_SPATIAL</span></div>
+      <div id="preStageTxt">INIT_THREE_GL · COMPILING_OPTICS</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 2. UNIFIED THREE.JS 3D CANVAS ==================== -->
+<canvas id="threeCanvas"></canvas>
+
+<!-- ==================== 3. BORDERLESS OPTION C HERO (FRG-10 WHITE WARPED GRID -> DARK ECLIPSE) ==================== -->
+<div id="heroLayer">
+  <div id="heroBackTypo">
+    <div class="hbt-eyebrow">WINTER 2024 LIMITED EDITION · SHEFFIELD, GB</div>
+    <div class="hbt-sbd-row" id="hbtSbdRow">
+      <span class="hbt-line"></span>
+      <svg viewBox="0 0 663.8 288.8" fill="#E04F16" xmlns="http://www.w3.org/2000/svg">
+        <path d="M356.5,100.3c0-7.9-6.5-14-13.7-14h-42.4v28.7h42.4c7.2,0,13.7-6.5,13.7-14.7Z"/>
+        <path d="M344.9,171.1h-44.5v31.1h44.5c9.9,0,16.1-6.8,16.1-15.4s-6.2-15.7-16.1-15.7Z"/>
+        <path d="M624.8,46.2C597.5,16.4,560,0,519.3,0H98.6c-27,0-52.1,10.6-70.7,29.7-8.8,9.1-15.7,19.6-20.5,31.4C2.5,73.1,0,85.7,0,98.6v190.2h519.3c40.6,0,78-16.2,105.2-45.5,12.4-13.4,22.2-28.9,29-46s10.3-34.9,10.3-52.9c0-35.5-14.3-71.2-39-98.2ZM519.3,258.6h-90.7v-36.7c-4.3,11.8-21.1,36.7-57.4,36.7h-139.9v-36.7c-9.3,19.6-30.2,36.7-75.7,36.7H30.2v-63c0,0,128.3,0,128.3,0h.1c3.3,0,6.1-2.2,6.9-5.2.2-.7.3-1.4.3-2.3-.1-3.2-2.3-6-6-6.9-14.5-3.3-48.5-9.7-61.3-12.3-25.2-5.2-68.4-16.7-68.4-70.4S59,30.1,98.5,30.1h126l-11.1,63.2-106.4.2c-.5,0-1,.1-1.4.1s-.2.1-.3.1-.2.1-.3.1c-3,.9-5.1,3.6-5.1,6.9v.8c.1,2.8,1.9,5.5,5.6,6.3,3.8.9,40.4,7.9,65.5,13.1,16.4,3.4,47.3,10.5,60.3,36.7V30.1h136c24.9,0,53.9,19.7,53.9,58.2s-12.2,42.8-36.3,52.9c20.8,4.4,36.7,17.9,43.7,35V30.1h90.7c69.8,0,114.3,59.1,114.3,114.2,0,56.8-45.2,114.3-114.3,114.3Z"/>
+        <path d="M519.3,93h-21.6v102.6h21.3c27.3,0,51.5-22.1,51.5-50.8-.1-29.8-24.8-51.8-51.2-51.8Z"/>
+      </svg>
+      <span class="hbt-year">2024</span>
+      <span class="hbt-line"></span>
+    </div>
+    <div class="hbt-giant" id="hbtGiant">FORGE</div>
+    <div class="hbt-motto">STRENGTH · BELIEF · DETERMINATION</div>
+  </div>
+  <div id="heroKvWrap">
+    <canvas id="heroGl"></canvas>
+  </div>
+  <canvas id="heroChalk"></canvas>
+</div>
+<div class="scroll-whisper" id="scrollWhisper">
+  <span class="cross">+</span>
+  <span>SCROLL TO DESCEND INTO 3D STRAND</span>
+  <span class="cross">+</span>
+</div>
+
+<!-- ==================== 4. TOP STRAND NAV ==================== -->
+<header class="strand-nav">
+  <button class="brand-btn" id="brandHomeBtn" aria-label="SBD 2024 FORGE Home">
+    <svg viewBox="0 0 663.8 288.8" fill="#E04F16">
+      <path d="M356.5,100.3c0-7.9-6.5-14-13.7-14h-42.4v28.7h42.4c7.2,0,13.7-6.5,13.7-14.7Z"/>
+      <path d="M344.9,171.1h-44.5v31.1h44.5c9.9,0,16.1-6.8,16.1-15.4s-6.2-15.7-16.1-15.7Z"/>
+      <path d="M624.8,46.2C597.5,16.4,560,0,519.3,0H98.6c-27,0-52.1,10.6-70.7,29.7-8.8,9.1-15.7,19.6-20.5,31.4C2.5,73.1,0,85.7,0,98.6v190.2h519.3c40.6,0,78-16.2,105.2-45.5,12.4-13.4,22.2-28.9,29-46s10.3-34.9,10.3-52.9c0-35.5-14.3-71.2-39-98.2ZM519.3,258.6h-90.7v-36.7c-4.3,11.8-21.1,36.7-57.4,36.7h-139.9v-36.7c-9.3,19.6-30.2,36.7-75.7,36.7H30.2v-63c0,0,128.3,0,128.3,0h.1c3.3,0,6.1-2.2,6.9-5.2.2-.7.3-1.4.3-2.3-.1-3.2-2.3-6-6-6.9-14.5-3.3-48.5-9.7-61.3-12.3-25.2-5.2-68.4-16.7-68.4-70.4S59,30.1,98.5,30.1h126l-11.1,63.2-106.4.2c-.5,0-1,.1-1.4.1s-.2.1-.3.1-.2.1-.3.1c-3,.9-5.1,3.6-5.1,6.9v.8c.1,2.8,1.9,5.5,5.6,6.3,3.8.9,40.4,7.9,65.5,13.1,16.4,3.4,47.3,10.5,60.3,36.7V30.1h136c24.9,0,53.9,19.7,53.9,58.2s-12.2,42.8-36.3,52.9c20.8,4.4,36.7,17.9,43.7,35V30.1h90.7c69.8,0,114.3,59.1,114.3,114.2,0,56.8-45.2,114.3-114.3,114.3Z"/>
+      <path d="M519.3,93h-21.6v102.6h21.3c27.3,0,51.5-22.1,51.5-50.8-.1-29.8-24.8-51.8-51.2-51.8Z"/>
+    </svg>
+    <span class="brand-tag">2024 FORGE</span>
+  </button>
+
+  <nav class="nav-pill-wrap" id="navPillWrap">
+    <div class="nav-pill-bg" id="navPillBg"></div>
+    <button class="active" data-nav="hero">HERO KV</button>
+    <button data-nav="work">STRAND · 14</button>
+    <button data-nav="about">ABOUT</button>
+  </nav>
+</header>
+
+<!-- ==================== 5. 3D STRAND RIGHT READOUT & 1PX OBLIQUE LEADER ==================== -->
+<svg id="leaderSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="strand-info" id="strandInfo">
+  <div class="strand-kicker">
+    <span id="siNum">01 / 14</span>
+    <span class="dim" id="siCat">MEGASTRUCTURE · BELT</span>
+  </div>
+  <h1 class="strand-title" id="siTitle">Turbine Core Belt</h1>
+  <p class="strand-sub" id="siSub"></p>
+  <div class="strand-meta-row">
+    <div><span>COLLECTION</span><strong>2024 FORGE</strong></div>
+    <div><span>HARDWARE</span><strong id="siHw">13MM LEVER BELT</strong></div>
+    <div><span>ORIGIN</span><strong>SHEFFIELD, GB</strong></div>
+  </div>
+  <button class="strand-open-btn" id="openActiveCaseBtn">OPEN CASE STUDY ↗</button>
+</div>
+
+<!-- ==================== 6. NON-INTRUSIVE PERIPHERAL PROGRESS & UNIFIED 1PX ICONS ==================== -->
+<aside class="vernier-rail" id="vernierRail" aria-label="Scroll Progress Ruler"></aside>
+<div class="peri-hud" id="periHud">
+  <div class="peri-icon" id="periIcon"></div>
+  <span id="periMode">KV_A // DEPTH</span>
+  <div class="led-strip" id="ledStrip"></div>
+  <span class="peri-pct" id="periPct">000%</span>
+</div>
+
+<!-- ==================== 7. DETAIL CASE STUDY OVERLAY ==================== -->
+<section class="overlay-view" id="view-detail">
+  <div class="detail-inner">
+    <button class="back-link" id="detailBackTop">← BACK TO THE STRAND</button>
+
+    <div class="detail-hero-row">
+      <div class="detail-hero-card prism-glass" id="detailHeroCard">
+        <div class="prism-sheen" id="detailSheen"></div>
+        <div class="dh-top"><span id="dhIdx">01 / 14</span><span>2024</span></div>
+        <div class="dh-client" id="dhClient">SBD APPAREL</div>
+        <h1 class="dh-title chroma-text" id="dhTitle">Turbine Core Belt</h1>
+        <p class="dh-summary" id="dhSummary"></p>
+        <div class="dh-meta">
+          <div><span>COLLECTION</span><strong>2024 FORGE</strong></div>
+          <div><span>DISCIPLINE</span><strong id="dhMetaDisc">13MM LEVER</strong></div>
+          <div><span>SPEC</span><strong id="dhMetaSpec">IPF APPROVED</strong></div>
+        </div>
+      </div>
+
+      <!-- Unified Silver / White / Forge Orange 3D Rotating SBD Glass Prism (zero blue!) -->
+      <div class="prism-emblem-stage">
+        <div class="prism-emblem-3d" id="prismEmblem3d">
+          <svg viewBox="0 0 663.8 288.8" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="prismStrokeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="32%" stop-color="#CBD2DC"/>
+                <stop offset="58%" stop-color="#E04F16"/>
+                <stop offset="84%" stop-color="#FFFFFF"/>
+                <stop offset="100%" stop-color="#FF7840"/>
+              </linearGradient>
+              <linearGradient id="prismFillGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
+                <stop offset="48%" stop-color="rgba(16,18,22,0.62)"/>
+                <stop offset="76%" stop-color="rgba(224,79,22,0.26)"/>
+                <stop offset="100%" stop-color="rgba(255,255,255,0.14)"/>
+              </linearGradient>
+            </defs>
+            <g fill="url(#prismFillGrad)" stroke="url(#prismStrokeGrad)" stroke-width="7">
+              <path d="M356.5,100.3c0-7.9-6.5-14-13.7-14h-42.4v28.7h42.4c7.2,0,13.7-6.5,13.7-14.7Z"/>
+              <path d="M344.9,171.1h-44.5v31.1h44.5c9.9,0,16.1-6.8,16.1-15.4s-6.2-15.7-16.1-15.7Z"/>
+              <path d="M624.8,46.2C597.5,16.4,560,0,519.3,0H98.6c-27,0-52.1,10.6-70.7,29.7-8.8,9.1-15.7,19.6-20.5,31.4C2.5,73.1,0,85.7,0,98.6v190.2h519.3c40.6,0,78-16.2,105.2-45.5,12.4-13.4,22.2-28.9,29-46s10.3-34.9,10.3-52.9c0-35.5-14.3-71.2-39-98.2ZM519.3,258.6h-90.7v-36.7c-4.3,11.8-21.1,36.7-57.4,36.7h-139.9v-36.7c-9.3,19.6-30.2,36.7-75.7,36.7H30.2v-63c0,0,128.3,0,128.3,0h.1c3.3,0,6.1-2.2,6.9-5.2.2-.7.3-1.4.3-2.3-.1-3.2-2.3-6-6-6.9-14.5-3.3-48.5-9.7-61.3-12.3-25.2-5.2-68.4-16.7-68.4-70.4S59,30.1,98.5,30.1h126l-11.1,63.2-106.4.2c-.5,0-1,.1-1.4.1s-.2.1-.3.1-.2.1-.3.1c-3,.9-5.1,3.6-5.1,6.9v.8c.1,2.8,1.9,5.5,5.6,6.3,3.8.9,40.4,7.9,65.5,13.1,16.4,3.4,47.3,10.5,60.3,36.7V30.1h136c24.9,0,53.9,19.7,53.9,58.2s-12.2,42.8-36.3,52.9c20.8,4.4,36.7,17.9,43.7,35V30.1h90.7c69.8,0,114.3,59.1,114.3,114.2,0,56.8-45.2,114.3-114.3,114.3Z"/>
+              <path d="M519.3,93h-21.6v102.6h21.3c27.3,0,51.5-22.1,51.5-50.8-.1-29.8-24.8-51.8-51.2-51.8Z"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-section">
+      <div class="d-sec-num">01</div>
+      <div>
+        <div class="d-sec-kicker">OVERVIEW</div>
+        <p class="d-overview-copy chroma-text" id="dOverview1"></p>
+        <p class="d-overview-copy" id="dOverview2"></p>
+      </div>
+    </div>
+
+    <div class="d-section">
+      <div class="d-sec-num">02</div>
+      <div>
+        <div class="specimen-bar">
+          <div class="d-sec-kicker" style="margin-bottom:0">SPECIMEN PLATE · OPTICAL TRACKER HUD</div>
+          <div class="spec-pills">
+            <button class="spec-btn active" id="btnTypoToggle">TYPO: DDAMN</button>
+            <button class="spec-btn active" id="btnPinsToggle">TRACKER: ON</button>
+            <button class="spec-btn" id="btnLoupeToggle">2.4× LOUPE: OFF</button>
+          </div>
+        </div>
+
+        <div class="specimen-workbench">
+          <div class="specimen-stage prism-glass" id="specimenStage">
+            <img class="spec-img" id="specImg" src="" alt="Specimen Plate" />
+            <div class="ddamn-layer track-a" id="specTypoLayer">
+              <div class="ddamn-top" id="specTypoTop">
+                <span class="l1" id="specL1">FORGE</span>
+                <span class="l2" id="specL2">13MM LEVER BELT</span>
+              </div>
+              <div class="ddamn-bot">
+                <span>@SBDAPPAREL</span>
+                <span id="specBotMid">2024 FORGE</span>
+                <span>SHEFFIELD · UK</span>
+              </div>
+            </div>
+            <!-- Pure Unobstructed Optical-Tracker Wireframe Layer -->
+            <div class="cv-overlay" id="cvOverlay">
+              <svg class="cv-arcs-svg" id="cvArcsSvg" viewBox="0 0 750 1000"></svg>
+              <div id="cvBoxesMount"></div>
+            </div>
+            <div class="loupe" id="specLoupe"></div>
+          </div>
+
+          <!-- Dedicated Zero-Occlusion Side Telemetry Readout Dock -->
+          <aside class="cv-telemetry-dock" id="cvTelemetryDock">
+            <div class="cv-dock-header">
+              <span>OPTICAL TELEMETRY</span>
+              <strong>02 NODES</strong>
+            </div>
+            <div id="cvDockCardsMount" style="display:flex;flex-direction:column;gap:12px;"></div>
+            <div class="cv-dock-hint">点击左侧追踪框或右侧解码卡切换解析，所有说明均独立停靠，绝不遮挡产品主体与 SBD 标识。</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-section">
+      <div class="d-sec-num">03</div>
+      <div>
+        <div class="d-sec-kicker">RELATED PLATES</div>
+        <div class="stills-grid" id="stillsGrid"></div>
+      </div>
+    </div>
+
+    <div class="d-section">
+      <div class="d-sec-num">04</div>
+      <div>
+        <div class="d-sec-kicker">NEXT PLATE</div>
+        <button class="next-project-btn" id="nextProjectBtn">
+          <div class="next-row">
+            <span class="next-dot"></span>
+            <span class="next-title chroma-text" id="nextTitle">Press Vault Belt ↗</span>
+          </div>
+          <div class="next-sub" id="nextSub"></div>
+        </button>
+      </div>
+    </div>
+
+    <footer class="detail-footer">
+      <button class="back-link" id="detailBackBot" style="margin:0">← BACK TO THE STRAND</button>
+      <span>SBD APPAREL · FORGE 2024</span>
+    </footer>
+  </div>
+</section>
+
+<!-- ==================== 8. ABOUT OVERLAY ==================== -->
+<section class="overlay-view" id="view-about">
+  <div class="about-card prism-glass">
+    <div class="prism-sheen"></div>
+    <div class="dh-client">SBD APPAREL · SHEFFIELD, GREAT BRITAIN · EST. 2013</div>
+    <h1>2024 FORGE Spatial Archive</h1>
+    <p>全站严格遵循 SBD 2024 FORGE 专属色盘（熔炉橙 `#E04F16` · 纯白 · 钛银 · 炭黑），基于统一 <strong>Three.js 空间引擎</strong> 构建：以三色激光与官方矢量线框入场，落地清晰 16:9 玻璃框体 3D 深度视差主 KV（KV-A），鼠标滚轮连续驱动 3D 拉远并无缝衔接入 14 块真 3D 熏黑厚玻璃卡链。</p>
+    <p>3D 卡片已修复 sRGB 1:1 色彩直通，100% 忠实还原每一张原图的丝滑喷绘光影；详情页搭载光学目标追踪框（1px 追踪方框 + 虚线弧形轨迹箭头 + ASCII 噪码扫描条）。</p>
+    <div style="margin-top:24px;display:flex;gap:12px;">
+      <button class="strand-open-btn" id="aboutCloseBtn">RETURN TO EXPERIENCE →</button>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+// ==================== CAMPAIGN DATA (CONTENT-ANCHORED COMPACT OPTICAL TRACKING: MATERIAL <-> CONCEPT) ====================
+const PLATES = [
+  {
+    id: 'KV-B', num: '00', landscape: true, track: 'a',
+    title: 'Monumental Belt Duel',
+    sub: 'Dual athletes flank a monolithic 13mm black bridle-leather SBD lever belt mounted on a champagne-gold geared hydraulic chassis.',
+    overview1: 'The flagship architectural wide visual uniting both Forge powerlifters around an industrial-scale 13mm patent lever belt monument.',
+    overview2: 'Every stitch line, three-piece burnt-orange anodized lever buckle, mirror-chrome bearing, and hydraulic tube adheres strictly to authentic SBD Sheffield engineering.',
+    cat: 'MASTER KEY VISUAL 02', hw: '13MM LEVER + FULL KIT', spec: '16:9 · DUAL HERO',
+    img: './assets/kv/KV_B_Monumental_Belt.jpg',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: -95,
+    boxes: [
+      { x: 52, y: 27, w: 10, h: 11.5, px: 532, py: 155, kind: 'MATERIAL // CRAFT', code: 'LEVER_13MM', title: '13mm 专利滑动杠杆扣', desc: '英国谢菲尔德手工鞣制 13mm 全粒面黑牛皮，搭配 Forge 限定熔炉橙阳极氧化三段式杠杆，兼顾瞬时锁止与微调精度。' },
+      { x: 79, y: 59, w: 10, h: 12, px: 809, py: 339, chipRight: true, kind: 'CONCEPT // SCALE', code: 'DUAL_ECHO', title: '十倍纪念碑 × 真实佩戴互文', desc: '将中央十倍放大的液压齿轮腰带雕塑与右侧选手腰间 1:1 真实装备形成尺度对照，在纯白赛场空间里放大「装备即信仰」的视觉史诗感。' }
+    ]
+  },
+  {
+    id: 'FRG-01', num: '01', track: 'a',
+    title: 'Turbine Core Belt',
+    sub: '13mm English hide wrapped around a gleaming industrial turbine hub with a triumphant Forge powerlifter perched at its steel rim.',
+    overview1: 'Reimagining the flagship 13mm Forge Lever Belt as a colossal power-generation core — raw British leather engineered with aerospace tolerances.',
+    overview2: 'High-key seamless white studio lighting contrasts pitch-black double-stitched leather against molten Forge ember orange and liquid mirror chrome.',
+    cat: 'MEGASTRUCTURE · BELT', hw: '13MM LEVER BELT', spec: '13MM · 10CM · IPF',
+    img: './assets/plates/FRG-01.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: -95,
+    boxes: [
+      { x: 49, y: 44, w: 11, h: 8, px: 502, py: 601, chipBot: true, kind: 'MATERIAL // CRAFT', code: 'HIDE_13MM', title: '熔炉橙杠杆与双排缝线皮身', desc: '13mm 厚实植鞣黑牛皮经高强尼龙双排车线锁边，搭配哑光熔炉橙金属杠杆扣与立体浮雕 SBD 徽章，抗拉通过 IPF 认证。' },
+      { x: 75, y: 14, w: 10.5, h: 9.5, px: 768, py: 191, chipRight: true, kind: 'CONCEPT // METAPHOR', code: 'TURBINE_01', title: '核能涡轮与登顶比例隐喻', desc: '将腰带抽象为巨型工业涡轮反应堆，以微缩运动员立于金钢顶盖举臂的极端比例差，隐喻力量举腹压蓄能如引擎般瞬间爆发。' }
+    ]
+  },
+  {
+    id: 'FRG-02', num: '02', track: 'a',
+    title: 'Press Vault Belt',
+    sub: 'A monumental 13mm Forge belt transformed into a hydraulic vault arch, crowned by a seated athlete calibrating before a max lift.',
+    overview1: 'An architectural meditation on spinal bracing and intra-abdominal pressure — translating 13mm structural rigidity into an industrial vault.',
+    overview2: 'Warm champagne-gold machined bolts meet cool studio shadows and crisp matte-black saddle stitching.',
+    cat: 'MEGASTRUCTURE · BELT', hw: '13MM LEVER BELT', spec: '13MM · VAULT ARCH',
+    img: './assets/plates/FRG-02.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: -105,
+    boxes: [
+      { x: 80, y: 38, w: 10.5, h: 8, px: 819, py: 519, chipRight: true, kind: 'MATERIAL // CRAFT', code: 'PUNCH_ARRAY', title: '双排激光精冲定位孔阵', desc: '13mm 高密度压制皮革上等距激光冲孔，搭配可滑动卡扣底座，同时保留针扣级细腻腰围调节与杠杆式一秒紧锁体验。' },
+      { x: 32, y: 65, w: 11, h: 9, px: 328, py: 887, kind: 'CONCEPT // VAULT', code: 'GEAR_PRESS', title: '液压金库与精密齿轮构想', desc: '将脊柱刚性保护转译为黄铜齿轮驱动的液压重型钢库，与上方静坐调整呼吸的微缩选手形成「机械绝对稳固」与「人类克制张力」的对话。' }
+    ]
+  },
+  {
+    id: 'FRG-03', num: '03', track: 'a',
+    title: 'Horizon Wall Belt',
+    sub: 'An unrolled 13mm Forge belt stretching like an architectural perimeter wall along a dotted competition boulevard.',
+    overview1: 'Pure linear monumentality: the iconic dual-row sizing perforations become an industrial colonnade guiding the athlete toward the platform.',
+    overview2: 'Designed to pair seamlessly with editorial typography across both print and spatial digital exhibitions.',
+    cat: 'MEGASTRUCTURE · BELT', hw: '13MM LEVER BELT', spec: 'DUAL-ROW PERFORATION',
+    img: './assets/plates/FRG-03.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: -95,
+    boxes: [
+      { x: 44, y: 31, w: 11, h: 8, px: 451, py: 423, kind: 'MATERIAL // CRAFT', code: 'CLASP_FORGE', title: '三片式锻造阳极氧化扣件', desc: '2024 Forge 冬季限定哑光熔炉橙涂层与嵌入式立体 SBD 标牌，高强度合金结构在数百公斤极限核心对抗下零松动。' },
+      { x: 61, y: 70, w: 10.5, h: 9, px: 625, py: 956, chipBot: true, kind: 'CONCEPT // SPACE', code: 'RUNWAY_03', title: '孔阵通廊与出征仪式感', desc: '将舒展的腰带化作延伸向地平线的赛场巨墙与引导光道，定格力量举选手独自踏入深蹲台前专注、克制而孤勇的行进瞬间。' }
+    ]
+  },
+  {
+    id: 'FRG-04', num: '04', track: 'a',
+    title: 'Circuit Monolith',
+    sub: 'Sculptural closed-loop 13mm lever architecture fused with brushed titanium rings and recessed micro-fasteners.',
+    overview1: 'Stripped down to pure silhouette geometry — closed-loop structural tension celebrating Sheffield metallurgical heritage.',
+    overview2: 'Balanced negative space allows museum-grade inspection of leather grain and bevelled edge finish.',
+    cat: 'MEGASTRUCTURE · BELT', hw: '13MM LEVER BELT', spec: 'CLOSED-LOOP MONOLITH',
+    img: './assets/plates/FRG-04.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: 105,
+    boxes: [
+      { x: 52, y: 67, w: 11, h: 8, px: 532, py: 915, chipBot: true, kind: 'MATERIAL // CRAFT', code: 'BEVEL_13MM', title: '闭环皮身与倒角封边工艺', desc: '全粒面牛皮经多层压合与手工倒角封边处理，兼顾 13mm 极致硬度与贴腰舒适度，完整承载 360° 均匀躯干支撑力。' },
+      { x: 56, y: 21, w: 11, h: 8, px: 573, py: 287, kind: 'CONCEPT // CIRCUIT', code: 'BIO_TRACE', title: '内壁金线回路与供能中枢', desc: '将腰带内衬解构为精密镀金电路与工业供能导管，借赛博建筑尺度隐喻「护具不只是防御外壳，更是力量传导的精密回路」。' }
+    ]
+  },
+  {
+    id: 'FRG-05', num: '05', track: 'a',
+    title: 'Suspension Atrium',
+    sub: 'Heavy-gauge Forge orange woven wrist wraps tensioned like suspension bridge cables across an architectural studio void.',
+    overview1: 'Translating proprietary high-elasticity Sheffield weave into an immense tensile suspension structure.',
+    overview2: 'Every coarse orange fiber, heavy-duty thumb loop, and matte SBD patch is rendered with tactile macro clarity.',
+    cat: 'MEGASTRUCTURE · WRAPS', hw: 'FORGE WRIST WRAPS', spec: 'STIFF · 60CM / 100CM',
+    img: './assets/plates/FRG-05.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: -130,
+    boxes: [
+      { x: 73, y: 42, w: 11, h: 8, px: 748, py: 573, chipRight: true, kind: 'MATERIAL // CRAFT', code: 'WEAVE_STIFF', title: '英产高张力粗纹织带与压胶标', desc: '英国本土定制高密粗纹弹性纤维，经 Forge 熔炉橙染色并缝制立体防滑压胶 SBD 标识，在大重量卧推下牢牢锁死腕关节。' },
+      { x: 23, y: 69, w: 11, h: 9, px: 236, py: 942, chipBot: true, kind: 'CONCEPT // SUSPENSION', code: 'BRIDGE_RIG', title: '悬索吊桥滑轮与张力建筑隐喻', desc: '将护腕缠绕拉紧的瞬间张力具象为四股钢缆与 CNC 镜面滑轮吊起的巨型悬索桥，以建筑级承重结构诠释毫米级织带背后的惊人抗拉刚性。' }
+    ]
+  },
+  {
+    id: 'FRG-06', num: '06', track: 'a',
+    title: 'Clamp Gantry Wraps',
+    sub: 'Industrial steel tension clamps locking burnt-orange Forge wraps into a monumental gantry crane formation.',
+    overview1: 'Mechanical tension meets textile precision — showcasing the wrap weave under peak compression.',
+    overview2: 'Zero-watermark crisp 3:4 studio plate ready for high-magnification inspection via the 2.4× Loupe.',
+    cat: 'MEGASTRUCTURE · WRAPS', hw: 'FORGE WRIST WRAPS', spec: 'HEAVY DUTY · IPF',
+    img: './assets/plates/FRG-06.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: -110,
+    boxes: [
+      { x: 38, y: 58, w: 11, h: 8, px: 389, py: 792, chipBot: true, kind: 'MATERIAL // CRAFT', code: 'TWILL_WRAP', title: '加厚斜纹编织与锁边工艺', desc: '高克重紧密斜纹弹性结构提供石膏级硬挺支撑，四周加密包边车线与厚质压胶 SBD 徽章确保高频拉扯依旧挺括如新。' },
+      { x: 73, y: 24, w: 11, h: 8.5, px: 748, py: 328, chipRight: true, kind: 'CONCEPT // GANTRY', code: 'CLAMP_RIG', title: '重型龙门夹具与机械拉索意象', desc: '以成排精雕黄铜与铬钢龙门夹具咬合护腕上缘，将「一拉到底、绝对锁死」的穿戴张力转译为工业龙门吊的机械仪式感。' }
+    ]
+  },
+  {
+    id: 'FRG-07', num: '07', track: 'a',
+    title: 'Twin Boosters Elbow',
+    sub: 'Dual 5mm Forge micro-mesh elbow sleeves reimagined as vertical aerospace thruster nacelles.',
+    overview1: 'Showcasing the dual-panel breathable micro-mesh construction and contoured single-seam geometry of the Forge Elbow Sleeves.',
+    overview2: 'Mirror-chrome structural collars echo the precision engineering of Sheffield industrial turbines.',
+    cat: 'MEGASTRUCTURE · SLEEVES', hw: '5MM ELBOW SLEEVES', spec: 'MICRO-MESH · SINGLE SEAM',
+    img: './assets/plates/FRG-07.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: -110,
+    boxes: [
+      { x: 73, y: 42, w: 11, h: 8, px: 748, py: 573, chipRight: true, kind: 'MATERIAL // CRAFT', code: 'MESH_5MM', title: '5mm 微孔网面与单缝贴合剪裁', desc: '高密度透气微孔面料结合单侧炭黑加强缝线，精准贴合肘部自然屈曲弧度，在极限推举下持续保温且杜绝内侧堆叠卡肉。' },
+      { x: 20, y: 76, w: 11, h: 9, px: 205, py: 1037, kind: 'CONCEPT // THRUSTER', code: 'COOLANT_07', title: '双联推进引擎与液冷管线构想', desc: '把一对护肘塑造成垂直伫立的航天双联推进柱体，底部接驳工业液冷分流排，隐喻关节蓄温与上肢推举爆发的双倍助推势能。' }
+    ]
+  },
+  {
+    id: 'FRG-08', num: '08', track: 'a',
+    title: 'Calibration Rig Knee',
+    sub: 'A towering 7mm high-density Forge neoprene knee sleeve anchored inside a mirror-chrome calibration rig.',
+    overview1: 'The signature 7mm vertical-ribbed neoprene architecture scaled into an industrial testing tower.',
+    overview2: 'Clean 3:4 plate highlighting the sculpted rubber SBD emblem and reinforced charcoal binding rings.',
+    cat: 'MEGASTRUCTURE · KNEE', hw: '7MM KNEE SLEEVES', spec: '7MM NEOPRENE · IPF',
+    img: './assets/plates/FRG-08.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: 115,
+    boxes: [
+      { x: 63, y: 56, w: 10.5, h: 8, px: 645, py: 764, chipRight: true, kind: 'MATERIAL // CRAFT', code: 'NEOPRENE_7M', title: '7mm 比赛级竖纹氯丁橡胶', desc: 'SBD 经典 7mm 高密竖纹氯丁橡胶搭配耐磨炭黑加强包边，在深蹲底点释放强劲弹性回弹，通过 IPF 最高竞赛认证。' },
+      { x: 47, y: 22, w: 11, h: 8, px: 481, py: 300, kind: 'CONCEPT // CALIBRATION', code: 'GAUGE_RIG', title: '气压标定塔与精密仪表芯体', desc: '将护膝内部空腔置入黄铜压力表与气动标定活塞，把选手提拉护膝时的极致紧绷感视觉化为谢菲尔德实验室的毫米级压力测试塔。' }
+    ]
+  },
+  {
+    id: 'FRG-09', num: '09', track: 'b', safeRight: true,
+    title: 'Unit 01 · Lock In',
+    sub: '8mm extreme overhead fisheye close-up of our Female Forge Athlete driving a chalk-dusted fist straight toward the lens.',
+    overview1: 'Defining the visual language of our Female Master character: razor-sharp cel-airbrush skin sheen, dark charcoal compression crop top, burnt-orange shorts, micro-mesh elbow sleeve, and coarse-woven wrist wrap.',
+    overview2: 'Her explosive 8mm perspective anchors the left flank of the entire 2024 FORGE campaign.',
+    cat: 'CHARACTER MASTER · UNIT 01', hw: 'ELBOW + WRIST WRAP', spec: '8MM FISHEYE · F-MASTER',
+    img: './assets/plates/FRG-09.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: -115,
+    boxes: [
+      { x: 77, y: 45, w: 10.5, h: 8, px: 788, py: 614, chipRight: true, kind: 'MATERIAL // CRAFT', code: 'SLEEVE_F01', title: '微孔护肘与炭黑单缝细节', desc: '细密透气网面紧密包覆大臂泵感肌肉线条，单侧炭黑加强缝线搭配熔炉橙色系，完整还原 SBD 2024 Forge 实战配装。' },
+      { x: 26, y: 68, w: 11, h: 8.5, px: 266, py: 928, chipBot: true, kind: 'CONCEPT // OPTICS', code: 'FISHEYE_8MM', title: '8mm 极限俯拍广角压迫感', desc: '采用极限超广角自上而下极速压缩透视，将裹满镁粉的紧握拳头与绷紧织带冲出画面前景，凝固试举前蓄势拉紧的肾上腺素瞬间。' }
+    ]
+  },
+  {
+    id: 'FRG-10', num: '10', track: 'b',
+    title: 'Unit 01 · Bench Press',
+    sub: 'Full competition bench press with surreal crystal-glass golden-gear 25KG plates and a hydraulic chrome bench.',
+    overview1: 'Merging authentic competition powerlifting biomechanics with surreal horological luxury — transparent crystal 25KG plates housing champagne-gold clockwork gears.',
+    overview2: 'Balanced tension across wrist wraps, lever belt, knee sleeves, and arch drive.',
+    cat: 'BIG THREE · BENCH PRESS', hw: 'CRYSTAL 25KG · FULL KIT', spec: '142.5 KG · BENCH',
+    img: './assets/plates/FRG-10.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: -110,
+    boxes: [
+      { x: 35, y: 46, w: 10.5, h: 7.5, px: 358, py: 628, kind: 'MATERIAL // CRAFT', code: 'BRACE_13MM', title: '起桥稳固 13mm 杠杆腰带', desc: '真实还原 IPF 卧推起桥状态下的腰带自然贴合形态，熔炉橙阳极氧化杠杆牢牢锁住核心腹压，与护腕、套膝构成全套实战武装。' },
+      { x: 83, y: 37, w: 11, h: 8.5, px: 850, py: 505, chipRight: true, kind: 'CONCEPT // HOROLOGY', code: 'CRYSTAL_25K', title: '水晶精密齿轮 25KG 杠铃片', desc: '人物严格遵循真实力量举卧推生物力学姿势，同时将赛级红橙铁片超现实重塑为透视水晶壳体与金钢机械齿轮，融合硬核竞技与高奢制表美学。' }
+    ]
+  },
+  {
+    id: 'FRG-11', num: '11', track: 'b',
+    title: 'Unit 02 · Pull Up',
+    sub: 'Low-angle monumental portrait of our Black Male Forge Athlete chalking and locking in his 7mm vertically-ribbed orange knee sleeve.',
+    overview1: 'Our Male Master key portrait — imposing upward perspective amplifying shoulder mass, tight charcoal compression sleeves, burnt-orange singlet, and 13mm orange lever belt.',
+    overview2: 'Five chalk-coated fingers press down on the foreground 7mm knee sleeve with sculptural precision.',
+    cat: 'CHARACTER MASTER · UNIT 02', hw: '7MM KNEE + 13MM BELT', spec: 'LOW ANGLE · M-MASTER',
+    img: './assets/plates/FRG-11.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: -115,
+    boxes: [
+      { x: 31, y: 60, w: 11, h: 8, px: 317, py: 819, kind: 'MATERIAL // CRAFT', code: 'KNEE_7MM', title: '7mm 竖纹套膝近景纹理', desc: '前景微距刻画 7mm 高密竖纹氯丁橡胶的立体坑纹、炭黑加强包边与 SBD 标志，五指沾满镁粉稳步提拉归位。' },
+      { x: 77, y: 61, w: 11, h: 8, px: 788, py: 833, chipRight: true, kind: 'CONCEPT // PORTRAIT', code: 'HERO_ANGLE', title: '极低仰拍雕塑感构图理念', desc: '以近地仰拍镜头建立前景套膝与中景 13mm 腰带、连体赛服的纵深叠层，借赛璐璐喷绘光影塑造如纪念碑般极具威慑力的男性定妆气场。' }
+    ]
+  },
+  {
+    id: 'FRG-12', num: '12', track: 'b',
+    title: 'Unit 02 · Heavy Squat',
+    sub: 'Ground-level frontal squat beneath a loaded barbell of optical crystal-glass golden-gear 25KG competition plates.',
+    overview1: 'Capturing the exact bottom-to-drive inflection of a maximal competition squat on a curved white studio grid.',
+    overview2: 'Refractive crystal rims cast crisp studio geometry across the floor while locking full IPF kit authenticity.',
+    cat: 'BIG THREE · SQUAT', hw: 'SINGLET + BELT + KNEE', spec: '340.0 KG · SQUAT',
+    img: './assets/plates/FRG-12.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: -115,
+    boxes: [
+      { x: 31, y: 63, w: 10.5, h: 8, px: 317, py: 860, chipBot: true, kind: 'MATERIAL // CRAFT', code: 'SQUAT_KIT', title: '深蹲底点 7mm 套膝与全套赛装', desc: '高密 7mm 套膝在髋低于膝的极限深蹲位提供强力回弹，搭配熔炉橙炭灰紧身连体赛服、13mm 腰带与硬拉袜构成完整 IPF 装备链。' },
+      { x: 82, y: 34, w: 11, h: 8.5, px: 840, py: 464, chipRight: true, kind: 'CONCEPT // MONUMENT', code: 'CRYSTAL_340', title: '纯白曲面网格 × 340KG 晶核杠铃', desc: '用极简白色透视网格消除环境干扰，将 340KG 比赛配重片化作剔透水晶与黄金精密齿轮，把沉重重力转化为高反差轻盈奢华的视觉奇观。' }
+    ]
+  },
+  {
+    id: 'FRG-13', num: '13', track: 'b',
+    title: 'Unit 02 · Deadlift',
+    sub: '16mm extreme bar-end diagonal capturing the raw pull off the floor with giant foreground crystal-gold competition plates.',
+    overview1: 'Pure leverage and kinetic force — the knurled chrome shaft arcs through the frame straight out of a towering optical-glass 25KG plate.',
+    overview2: 'Completes the 13-plate SBD 2024 FORGE visual anthology.',
+    cat: 'BIG THREE · DEADLIFT', hw: '13MM BELT + WRAPS', spec: '385.0 KG · DEADLIFT',
+    img: './assets/plates/FRG-13.jpg?v=hd2k',
+    accent: new THREE.Color('#E04F16'),
+    arcBend: 115,
+    boxes: [
+      { x: 59, y: 33, w: 10.5, h: 8, px: 604, py: 450, kind: 'MATERIAL // CRAFT', code: 'BELT_LOCK', title: '13mm 赛级硬拉腰带与全套护具', desc: '13mm 双排冲孔牛皮腰带紧锁下背核心，协同粗纹护腕、7mm 竖纹套膝与紧身赛服，真实还原 385KG 极限硬拉离地瞬间的装备张力。' },
+      { x: 72, y: 69, w: 11, h: 9, px: 737, py: 942, chipRight: true, chipBot: true, kind: 'CONCEPT // PERSPECTIVE', code: 'BAR_END_16M', title: '16mm 杠端斜切广角动力学', desc: '把镜头紧贴杠铃套筒端头，以倾斜地平线与前景巨型水晶齿轮轮毂制造强烈透视冲击，作为整组 2024 FORGE 视觉档案的终章爆发点。' }
+    ]
+  }
+];
+
+// ==================== 1. OPTION C BORDERLESS KV-A 5-LAYER POM + CUTOUT ENGINE ====================
+const heroGl = document.getElementById('heroGl');
+const hgl = heroGl.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
+const hVs = `attribute vec2 aPos; varying vec2 vUv; void main(){ vUv = aPos*0.5+0.5; vUv.y = 1.0-vUv.y; gl_Position = vec4(aPos,0.0,1.0); }`;
+const hFs = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform sampler2D uOrig, uBg, uDepth, uVision;
+  uniform vec2 uMouse;
+  uniform float uScroll;
+  void main() {
+    vec2 uv = (vUv - 0.5) * 0.968 + 0.5;
+    vec2 dir = uMouse * vec2(0.022, 0.015);
+    float bestD = 0.0; vec2 bestUv = uv;
+    for (int i = 0; i <= 12; i++) {
+      float t = 1.0 - float(i) / 12.0;
+      vec2 su = clamp(uv - dir * (t - 0.35), 0.001, 0.999);
+      float d = texture2D(uDepth, su).r;
+      if (d >= t - 0.04) { bestD = d; bestUv = su; break; }
+    }
+    vec3 bg = texture2D(uBg, clamp(uv + dir * 0.22, 0.001, 0.999)).rgb;
+    vec3 fg = texture2D(uOrig, bestUv).rgb;
+    vec3 col = mix(bg, fg, smoothstep(0.14, 0.36, bestD));
+    float spec = exp(-distance(vUv, vec2(0.5 + uMouse.x*0.38, 0.35 + uMouse.y*0.28)) * 2.7) * bestD * 0.055;
+    col += vec3(1.0, 0.96, 0.92) * spec;
+
+    // Preserve 100% of athletes, hair spikes, chalk & mirror-chrome ribbon while letting pure white sky become transparent
+    // so the Three.js FRG-10 curved grid & giant FORGE typography breathe seamlessly behind them!
+    float rDepth = texture2D(uDepth, clamp(uv + dir * 0.14, 0.001, 0.999)).r;
+    float vMask = texture2D(uVision, bestUv).r;
+    float subjectSolid = max(smoothstep(0.075, 0.165, rDepth), smoothstep(0.22, 0.72, vMask));
+
+    // Soft side dissolution for cropped edges, razor-sharp top hair tips, solid bottom seat
+    float ex = smoothstep(0.0, 0.075, vUv.x) * smoothstep(1.0, 0.925, vUv.x);
+    float et = smoothstep(0.0, 0.004, vUv.y);
+    float eb = smoothstep(1.0, 0.972, vUv.y);
+    float alpha = ex * et * eb * subjectSolid;
+
+    col *= mix(1.0, 0.88, uScroll);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+function mkS(g, t, s) { const sh = g.createShader(t); g.shaderSource(sh, s); g.compileShader(sh); return sh; }
+const hProg = hgl.createProgram();
+hgl.attachShader(hProg, mkS(hgl, hgl.VERTEX_SHADER, hVs));
+hgl.attachShader(hProg, mkS(hgl, hgl.FRAGMENT_SHADER, hFs));
+hgl.linkProgram(hProg);
+hgl.useProgram(hProg);
+const hBuf = hgl.createBuffer();
+hgl.bindBuffer(hgl.ARRAY_BUFFER, hBuf);
+hgl.bufferData(hgl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), hgl.STATIC_DRAW);
+const hLoc = hgl.getAttribLocation(hProg, 'aPos');
+hgl.enableVertexAttribArray(hLoc);
+hgl.vertexAttribPointer(hLoc, 2, hgl.FLOAT, false, 0, 0);
+
+function loadHeroTex(unit, url) {
+  const tex = hgl.createTexture();
+  hgl.activeTexture(hgl.TEXTURE0 + unit);
+  hgl.bindTexture(hgl.TEXTURE_2D, tex);
+  hgl.texParameteri(hgl.TEXTURE_2D, hgl.TEXTURE_WRAP_S, hgl.CLAMP_TO_EDGE);
+  hgl.texParameteri(hgl.TEXTURE_2D, hgl.TEXTURE_WRAP_T, hgl.CLAMP_TO_EDGE);
+  hgl.texParameteri(hgl.TEXTURE_2D, hgl.TEXTURE_MIN_FILTER, hgl.LINEAR);
+  hgl.texParameteri(hgl.TEXTURE_2D, hgl.TEXTURE_MAG_FILTER, hgl.LINEAR);
+  hgl.texImage2D(hgl.TEXTURE_2D, 0, hgl.RGBA, 1, 1, 0, hgl.RGBA, hgl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+  const im = new Image();
+  im.onload = () => {
+    hgl.activeTexture(hgl.TEXTURE0 + unit);
+    hgl.bindTexture(hgl.TEXTURE_2D, tex);
+    hgl.texImage2D(hgl.TEXTURE_2D, 0, hgl.RGBA, hgl.RGBA, hgl.UNSIGNED_BYTE, im);
+  };
+  im.src = url;
+}
+loadHeroTex(0, './assets/kv/00_KV_A_Original.jpg?v=hd2k');
+loadHeroTex(1, './assets/kv/01_Layer0_CleanRibbonBG.jpg');
+loadHeroTex(2, './assets/kv/02_DepthMap_ZPass.jpg');
+loadHeroTex(3, './assets/kv/03_VisionAlphaMatte.png');
+hgl.uniform1i(hgl.getUniformLocation(hProg, 'uOrig'), 0);
+hgl.uniform1i(hgl.getUniformLocation(hProg, 'uBg'), 1);
+hgl.uniform1i(hgl.getUniformLocation(hProg, 'uDepth'), 2);
+hgl.uniform1i(hgl.getUniformLocation(hProg, 'uVision'), 3);
+const uHeroMouse = hgl.getUniformLocation(hProg, 'uMouse');
+const uHeroScroll = hgl.getUniformLocation(hProg, 'uScroll');
+
+const heroBackTypo = document.getElementById('heroBackTypo');
+const hbtGiant = document.getElementById('hbtGiant');
+const hbtSbdRow = document.getElementById('hbtSbdRow');
+const heroKvWrap = document.getElementById('heroKvWrap');
+const heroChalk = document.getElementById('heroChalk');
+const hcCtx = heroChalk.getContext('2d');
+const chalkPts = Array.from({ length: 42 }, () => ({
+  x: Math.random(), y: Math.random(), z: 0.45 + Math.random() * 0.9,
+  r: 1 + Math.random() * 2.1, vx: (Math.random()-0.5)*0.00016, vy: -0.00014 - Math.random()*0.0002, a: 0.25 + Math.random()*0.48
+}));
+
+function resizeHero() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const targetW = Math.min(vw * 0.85, vh * 0.76 * (16 / 9));
+  const targetH = targetW * (9 / 16);
+  heroGl.style.width = Math.round(targetW) + 'px';
+  heroGl.style.height = Math.round(targetH) + 'px';
+  const pw = Math.max(1, Math.round(targetW * dpr));
+  const ph = Math.max(1, Math.round(targetH * dpr));
+  if (heroGl.width !== pw || heroGl.height !== ph) {
+    heroGl.width = pw; heroGl.height = ph;
+    hgl.viewport(0, 0, pw, ph);
+  }
+  heroChalk.width = Math.round(vw * dpr);
+  heroChalk.height = Math.round(vh * dpr);
+}
+
+// ==================== 2. THREE.JS UNIFIED SPATIAL SCENE (FRG-10 WARPED GRID + ECLIPSE + 14 TRUE-COLOR GLASS SLABS) ====================
+const threeCanvas = document.getElementById('threeCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#040507');
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 80);
+camera.position.set(0, 0, 7.6);
+
+// ---- 2.0 FRG-10 Curved Fisheye Cyclorama Grid (Pure High-Key White on Hero -> Real-Time Eclipse to Deep Obsidian!) ----
+const warpGridGeo = new THREE.PlaneGeometry(60, 32, 1, 1);
+const warpGridMat = new THREE.ShaderMaterial({
+  depthWrite: false,
+  uniforms: {
+    uMouse: { value: new THREE.Vector2(0, 0) },
+    uLightness: { value: 1.0 }, // 1.0 = FRG-10 high-key white studio, 0.0 = obsidian dark vault
+    uScroll: { value: 0.0 },
+    uGridVis: { value: 1.0 }
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    precision highp float;
+    varying vec2 vUv;
+    uniform vec2 uMouse;
+    uniform float uLightness;
+    uniform float uScroll;
+    uniform float uGridVis;
+
+    float gridLine(vec2 coord, float width) {
+      vec2 g = abs(fract(coord - 0.5) - 0.5) / max(fwidth(coord), 0.0008);
+      float line = min(g.x, g.y);
+      return 1.0 - smoothstep(width - 0.4, width + 0.6, line);
+    }
+
+    void main() {
+      vec2 p = (vUv - 0.5) * 2.0;
+      p.x *= 1.65;
+      vec2 mp = p - uMouse * vec2(0.12, 0.08);
+      float r2 = dot(mp, mp);
+
+      float depth = 1.0 / (abs(mp.y + 0.68 - uScroll * 0.25) + 0.42);
+      float curve = pow(r2, 0.85) * 0.26;
+      vec2 warped = vec2(
+        mp.x * (0.92 + depth * 0.52 + curve * 0.35),
+        (mp.y + 0.25) * (1.05 + depth * 0.68) - curve * 0.42 - uScroll * 2.6
+      );
+
+      float gMain = gridLine(warped * 3.4, 1.05);
+      float gFine = gridLine(warped * 10.2, 0.72) * 0.34;
+      float bowlMask = smoothstep(2.45, 0.22, length(mp * vec2(0.72, 0.92)));
+      float floorBoost = mix(0.42, 1.25, smoothstep(0.55, -0.85, mp.y));
+      float gridAlpha = clamp((gMain + gFine) * bowlMask * floorBoost, 0.0, 1.0) * uGridVis;
+
+      vec3 bgDark = vec3(0.016, 0.020, 0.028);
+      vec3 bgLight = vec3(0.965, 0.969, 0.976);
+      vec3 bg = mix(bgDark, bgLight, uLightness);
+
+      float emberHalo = exp(-length((mp - vec2(0.0, -0.58)) * vec2(0.75, 1.5)) * 2.4);
+      vec3 lineDark = mix(vec3(0.56, 0.60, 0.68), vec3(0.92, 0.36, 0.12), emberHalo * 0.5);
+      vec3 lineLight = vec3(0.58, 0.61, 0.66);
+      vec3 lineCol = mix(lineDark, lineLight, uLightness);
+
+      float lineStrength = mix(0.24, 0.32, uLightness);
+      vec3 col = mix(bg, lineCol, gridAlpha * lineStrength);
+
+      float horizon = exp(-abs(mp.y + 0.36 - curve * 0.16) * 52.0) * smoothstep(2.1, 0.15, abs(mp.x)) * uGridVis;
+      col = mix(col, mix(vec3(0.88, 0.31, 0.086), vec3(0.45, 0.48, 0.54), uLightness), horizon * 0.42);
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `
+});
+const warpGridMesh = new THREE.Mesh(warpGridGeo, warpGridMat);
+warpGridMesh.position.z = -18.0;
+scene.add(warpGridMesh);
+
+// ---- 2A. Interactive 3D Depth Point Cloud (STRICTLY Forge Orange + Pure White + Warm Silver — ZERO BLUE!) ----
+const PC_COUNT = 2200;
+const pcPos = new Float32Array(PC_COUNT * 3);
+const pcBase = new Float32Array(PC_COUNT * 3);
+const pcSeed = new Float32Array(PC_COUNT * 3);
+for (let i = 0; i < PC_COUNT; i++) {
+  const t = i / PC_COUNT;
+  const wave = t * Math.PI * 5.0;
+  const x = (t - 0.5) * 16.5 + (Math.random() - 0.5) * 2.4;
+  const y = Math.sin(wave) * 2.8 + (Math.random() - 0.5) * 6.4;
+  const z = -1.5 - Math.random() * 11.5;
+  pcPos[i*3] = pcBase[i*3] = x;
+  pcPos[i*3+1] = pcBase[i*3+1] = y;
+  pcPos[i*3+2] = pcBase[i*3+2] = z;
+  pcSeed[i*3] = Math.random() * 6.28;
+  pcSeed[i*3+1] = 1.2 + Math.random() * 2.8;
+  pcSeed[i*3+2] = Math.random();
+}
+const pcGeo = new THREE.BufferGeometry();
+pcGeo.setAttribute('position', new THREE.BufferAttribute(pcPos, 3));
+pcGeo.setAttribute('aBase', new THREE.BufferAttribute(pcBase, 3));
+pcGeo.setAttribute('aSeed', new THREE.BufferAttribute(pcSeed, 3));
+
+const pcMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  uniforms: {
+    uTime: { value: 0 },
+    uMouseWorld: { value: new THREE.Vector2(99, 99) },
+    uAccent: { value: new THREE.Color('#E04F16') },
+    uVelocity: { value: 0 },
+    uDarkFade: { value: 0 }
+  },
+  vertexShader: `
+    attribute vec3 aBase;
+    attribute vec3 aSeed;
+    uniform float uTime;
+    uniform vec2 uMouseWorld;
+    uniform float uVelocity;
+    varying float vTone;
+    varying float vFade;
+    void main() {
+      vec3 p = aBase;
+      p.x += sin(uTime * 0.34 + aSeed.x) * 0.22;
+      p.y += cos(uTime * 0.28 + aSeed.x * 1.3) * 0.18;
+      p.z += clamp(uVelocity * 0.14, -1.2, 1.2) * (aSeed.y * 0.25);
+
+      vec2 diff = p.xy - uMouseWorld;
+      float dist = length(diff);
+      float radius = 2.15;
+      vFade = 1.0;
+      if (dist < radius && dist > 0.001) {
+        float force = pow(1.0 - dist / radius, 1.8);
+        p.xy += normalize(diff) * force * 1.15;
+        vFade = mix(0.18, 1.0, dist / radius);
+      }
+
+      vTone = aSeed.z;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = clamp(aSeed.y * (13.5 / -mv.z), 1.4, 7.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uAccent;
+    uniform float uDarkFade;
+    varying float vTone;
+    varying float vFade;
+    void main() {
+      vec2 d = gl_PointCoord - 0.5;
+      float r = length(d);
+      if (r > 0.5) discard;
+      float soft = smoothstep(0.5, 0.08, r);
+      vec3 cWhite  = vec3(0.96, 0.96, 0.97);
+      vec3 cSilver = vec3(0.68, 0.70, 0.74);
+      vec3 col = vTone < 0.52 ? cWhite : (vTone < 0.80 ? uAccent : cSilver);
+      gl_FragColor = vec4(col, soft * vFade * 0.72 * uDarkFade);
+    }
+  `
+});
+scene.add(new THREE.Points(pcGeo, pcMat));
+
+// ---- 2B. 1:1 True-Color Smoked-Glass Card Face Texture (NO GAMMA CRUSHING!) ----
+function createForgedSlabTexture(plate) {
+  const isLand = !!plate.landscape;
+  const cw = isLand ? 1280 : 960;
+  const ch = isLand ? 850 : 1280;
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  const ctx = c.getContext('2d');
+
+  const tex = new THREE.CanvasTexture(c);
+  // CRITICAL FIX: Keep NoColorSpace so custom ShaderMaterial outputs exact 1:1 sRGB pixels identical to original artwork!
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = maxAniso;
+
+  function drawCard(img) {
+    const bgG = ctx.createLinearGradient(0, 0, cw, ch);
+    bgG.addColorStop(0, '#101216');
+    bgG.addColorStop(0.5, '#090B0E');
+    bgG.addColorStop(1, '#12151B');
+    ctx.fillStyle = bgG;
+    ctx.fillRect(0, 0, cw, ch);
+
+    const padX = isLand ? 56 : 50;
+    const topBarH = isLand ? 82 : 88;
+    const botBarH = isLand ? 154 : 190;
+
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    ctx.font = `600 ${isLand ? 24 : 25}px "JetBrains Mono", monospace`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillText(plate.num, padX, topBarH * 0.54);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(255,255,255,0.44)';
+    ctx.fillText('2024', cw - padX, topBarH * 0.54);
+
+    const mw = cw - padX * 2;
+    const mh = ch - topBarH - botBarH;
+    const mx = padX, my = topBarH;
+    const rad = 18;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(mx, my, mw, mh, rad);
+    ctx.clip();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(mx, my, mw, mh);
+
+    if (img) {
+      const ia = img.width / img.height;
+      const ma = mw / mh;
+      let dw = mw, dh = mh, dx = mx, dy = my;
+      if (ia > ma) { dh = mh; dw = mh * ia; dx = mx - (dw - mw) / 2; }
+      else { dw = mw; dh = mw / ia; dy = my - (dh - mh) / 2; }
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(mx, my, mw, mh, rad);
+    ctx.stroke();
+
+    const botY = my + mh;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `500 ${isLand ? 42 : 44}px "Inter", sans-serif`;
+    ctx.fillText(plate.title, padX, botY + (isLand ? 56 : 68));
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padX, botY + (isLand ? 98 : 118));
+    ctx.lineTo(cw - padX, botY + (isLand ? 98 : 118));
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.52)';
+    ctx.font = `600 ${isLand ? 20 : 21}px "JetBrains Mono", monospace`;
+    ctx.fillText(plate.hw.toUpperCase(), padX, botY + (isLand ? 128 : 152));
+
+    ctx.fillStyle = '#E04F16';
+    ctx.beginPath();
+    ctx.arc(cw - padX - 8, botY + (isLand ? 128 : 152), 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    tex.needsUpdate = true;
+  }
+
+  drawCard(null);
+  const im = new Image();
+  im.crossOrigin = 'anonymous';
+  im.onload = () => drawCard(im);
+  im.src = plate.img;
+  return tex;
+}
+
+// ---- 2C. 1:1 True-Color Artwork Core + Unified Silver/White/Forge-Orange 3D Optical Glass Shell ----
+const artCoreVS = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const artCoreFS = `
+  precision highp float;
+  uniform sampler2D uMap;
+  uniform float uOpacity;
+  uniform float uIsActive;
+  uniform vec2 uTilt;
+  varying vec2 vUv;
+  void main() {
+    // 1:1 untouched sRGB artwork color & cel-airbrush lighting fidelity!
+    vec2 pUv = (vUv - 0.5) * 0.985 + 0.5 + uTilt * 0.010;
+    vec4 tex = texture2D(uMap, clamp(pUv, 0.002, 0.998));
+    // Gentle dim on background cards only; 1.00 exact original exposure on active card
+    vec3 col = tex.rgb * mix(0.84, 1.00, uIsActive);
+    gl_FragColor = vec4(col, uOpacity);
+  }
+`;
+
+const glassShellVS = `
+  varying vec3 vLocalNormal;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPos;
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    vLocalNormal = normalize(normal);
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+const glassShellFS = `
+  precision highp float;
+  uniform float uTime;
+  uniform float uIsActive;
+  uniform float uCardIdx;
+  uniform float uDispersion;
+  uniform float uOpacity;
+  uniform vec3 uAccent;
+  uniform vec3 uPointerLight;
+  uniform vec2 uTilt;
+
+  varying vec3 vLocalNormal;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPos;
+  varying vec2 vUv;
+
+  // Unified Luxury Studio Softbox Reflections (Silver-White + Warm Forge Ember — ZERO neon blue/purple wash!)
+  vec3 studioEnv(vec3 dir) {
+    float bar1 = smoothstep(0.54, 0.96, dot(normalize(dir), normalize(vec3(-0.65, 0.72, 0.55))));
+    float bar2 = smoothstep(0.62, 0.98, dot(normalize(dir), normalize(vec3(0.82, -0.35, 0.60))));
+    float horizon = exp(-abs(dir.y) * 5.2) * 0.42;
+    vec3 silver = vec3(0.92, 0.94, 0.97) * bar1 * 1.35;
+    vec3 ember  = mix(vec3(1.0, 0.96, 0.92), uAccent, 0.65) * bar2 * 1.30;
+    return silver + ember + vec3(0.86, 0.88, 0.91) * horizon;
+  }
+
+  void main() {
+    vec3 N = normalize(vWorldNormal);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    float NdotV = clamp(dot(N, V), 0.0, 1.0);
+
+    // Strictly isolate the physical 3D extruded bevel & rim thickness so the front artwork stays 100% pure!
+    float bevelMask = 1.0 - smoothstep(0.68, 0.96, abs(vLocalNormal.z));
+    float fresnel = pow(1.0 - NdotV, 3.2);
+
+    vec3 rDir = refract(-V, N, 1.0 / (1.46 - uDispersion));
+    vec3 gDir = refract(-V, N, 1.0 / 1.50);
+    vec3 bDir = refract(-V, N, 1.0 / (1.54 + uDispersion));
+    vec3 disp = vec3(studioEnv(rDir).r, studioEnv(gDir).g, studioEnv(bDir).b);
+
+    // Warm Forge-Silver + Ember optical rim glow on the 3D thickness edge
+    vec3 bevelCol = mix(disp, vec3(0.95, 0.96, 0.98), 0.25) + uAccent * (0.48 * bevelMask * (0.5 + 0.5 * uIsActive));
+
+    // Real 3D tilt specular highlight from pointer studio light
+    vec3 L = normalize(uPointerLight - vWorldPos);
+    vec3 H = normalize(L + V);
+    float spec = pow(max(dot(N, H), 0.0), 48.0) * (0.34 + 0.36 * uIsActive);
+
+    // Subtle crisp glass surface sweep (keeps artwork faithful without washing it out!)
+    float diag = dot(vUv - 0.5, vec2(0.76, 0.65));
+    float sweepPos = sin(uTime * 0.58 + uCardIdx * 0.95) * 0.68 + uTilt.x * 0.52;
+    float sheenBand = exp(-pow((diag - sweepPos) * 13.0, 2.0)) * (0.09 + 0.14 * uIsActive) * (1.0 - bevelMask * 0.6);
+    float sharpGlint = exp(-pow((diag - sweepPos - 0.035) * 38.0, 2.0)) * (0.14 * uIsActive);
+
+    vec3 finalCol =
+      bevelCol * (bevelMask * 1.12 + fresnel * 0.58) +
+      vec3(1.0, 0.99, 0.98) * (spec + sheenBand + sharpGlint);
+
+    float alpha = clamp(
+      bevelMask * (0.62 + 0.32 * uIsActive) +
+      fresnel * (0.18 + 0.18 * uIsActive) +
+      sheenBand * 0.72 +
+      spec * 0.52,
+      0.0, 0.92
+    ) * uOpacity;
+
+    gl_FragColor = vec4(finalCol, alpha);
+  }
+`;
+
+const geoPortCore = new THREE.PlaneGeometry(1.78, 2.38);
+const geoPortShell = new RoundedBoxGeometry(1.88, 2.48, 0.115, 5, 0.055);
+const geoLandCore = new THREE.PlaneGeometry(2.44, 1.62);
+const geoLandShell = new RoundedBoxGeometry(2.54, 1.72, 0.115, 5, 0.055);
+
+const strandGroup = new THREE.Group();
+scene.add(strandGroup);
+
+const cardObjects = PLATES.map((plate, idx) => {
+  const grp = new THREE.Group();
+  const isLand = !!plate.landscape;
+  const tex = createForgedSlabTexture(plate);
+
+  const coreMat = new THREE.ShaderMaterial({
+    transparent: true,
+    uniforms: {
+      uMap: { value: tex },
+      uOpacity: { value: 1 },
+      uIsActive: { value: 0 },
+      uTilt: { value: new THREE.Vector2() }
+    },
+    vertexShader: artCoreVS,
+    fragmentShader: artCoreFS
+  });
+  const coreMesh = new THREE.Mesh(isLand ? geoLandCore : geoPortCore, coreMat);
+  coreMesh.position.z = 0.008;
+  coreMesh.userData.plateIdx = idx;
+  grp.add(coreMesh);
+
+  const shellMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uIsActive: { value: 0 },
+      uCardIdx: { value: idx },
+      uDispersion: { value: 0.025 },
+      uOpacity: { value: 1 },
+      uAccent: { value: plate.accent.clone() },
+      uPointerLight: { value: new THREE.Vector3(2, 2, 5) },
+      uTilt: { value: new THREE.Vector2() }
+    },
+    vertexShader: glassShellVS,
+    fragmentShader: glassShellFS
+  });
+  const shellMesh = new THREE.Mesh(isLand ? geoLandShell : geoPortShell, shellMat);
+  shellMesh.userData.plateIdx = idx;
+  grp.add(shellMesh);
+
+  strandGroup.add(grp);
+  return { grp, coreMesh, shellMesh, coreMat, shellMat, plate, idx, halfW: isLand ? 1.27 : 0.94, halfH: isLand ? 0.86 : 1.24 };
+});
+
+// ==================== 3. UNIFIED MASTER VIRTUAL SCROLL TIMELINE (0.0 = FRAMED KV-A -> 1.0..14.0 = 3D STRAND) ====================
+const MAX_SCROLL = PLATES.length;
+let masterTarget = 0.0;
+let masterScroll = 0.0;
+let lastWheelTime = 0;
+let activeOverlay = null;
+let activeCardIdx = 0;
+let lastDisplayedIdx = -1;
+let lastNavKey = 'hero';
+
+let mouseNdc = new THREE.Vector2(0, 0);
+let mouseSmooth = new THREE.Vector2(0, 0);
+let pointerActive = false;
+
+const vernierRail = document.getElementById('vernierRail');
+const ledStrip = document.getElementById('ledStrip');
+const tickNodes = [];
+for (let i = 0; i <= PLATES.length; i++) {
+  const t = document.createElement('div');
+  t.className = 'vernier-tick' + (i === 0 ? ' active' : '');
+  const lbl = i === 0 ? 'KV-A' : PLATES[i - 1].num;
+  t.innerHTML = `<span class="vernier-label">${lbl}</span><span class="vernier-bar"></span>`;
+  t.addEventListener('click', () => { closeOverlays(); masterTarget = i; });
+  vernierRail.appendChild(t);
+  tickNodes.push(t);
+}
+const ledNodes = [];
+for (let i = 0; i < 14; i++) {
+  const s = document.createElement('span');
+  s.className = 'led-seg';
+  ledStrip.appendChild(s);
+  ledNodes.push(s);
+}
+
+const MODE_ICONS = {
+  hero: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="5.5"/><line x1="8" y1="0.5" x2="8" y2="3.5"/><line x1="8" y1="12.5" x2="8" y2="15.5"/><line x1="0.5" y1="8" x2="3.5" y2="8"/><line x1="12.5" y1="8" x2="15.5" y2="8"/><rect x="7" y="7" width="2" height="2" fill="#E04F16" stroke="none"/></svg>`,
+  strand: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><polygon points="8,1.5 14.5,5 8,8.5 1.5,5"/><polyline points="1.5,8.5 8,12 14.5,8.5"/><polyline points="1.5,11.5 8,15 14.5,11.5" stroke="#E04F16"/></svg>`,
+  detail: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="3" width="12" height="10"/><circle cx="8" cy="8" r="1.5" fill="#E04F16" stroke="none"/></svg>`
+};
+let curPeriMode = '', lastPeriLabel = '';
+function setPeriMode(key, label) {
+  if (curPeriMode !== key) { curPeriMode = key; document.getElementById('periIcon').innerHTML = MODE_ICONS[key]; }
+  if (lastPeriLabel !== label) { lastPeriLabel = label; document.getElementById('periMode').textContent = label; }
+}
+setPeriMode('hero', 'KV_A // DEPTH');
+
+const navButtons = Array.from(document.querySelectorAll('#navPillWrap button'));
+const navPillBg = document.getElementById('navPillBg');
+function updateNavPill(key) {
+  const btn = navButtons.find(b => b.dataset.nav === key) || navButtons[0];
+  navButtons.forEach(b => b.classList.toggle('active', b === btn));
+  navPillBg.style.width = `${btn.offsetWidth}px`;
+  navPillBg.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
+}
+
+function closeOverlays() {
+  activeOverlay = null;
+  document.getElementById('view-detail').classList.remove('active');
+  document.getElementById('view-about').classList.remove('active');
+  lastNavKey = masterTarget < 0.5 ? 'hero' : 'work';
+  updateNavPill(lastNavKey);
+}
+
+navButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.nav;
+    if (key === 'about') {
+      activeOverlay = 'about';
+      document.getElementById('view-detail').classList.remove('active');
+      document.getElementById('view-about').classList.add('active');
+      updateNavPill('about');
+    } else if (key === 'hero') {
+      closeOverlays();
+      masterTarget = 0.0;
+    } else if (key === 'work') {
+      closeOverlays();
+      masterTarget = Math.max(2.0, masterTarget < 1.0 ? 2.0 : masterTarget);
+    }
+  });
+});
+document.getElementById('brandHomeBtn').addEventListener('click', () => { closeOverlays(); masterTarget = 0.0; });
+document.getElementById('aboutCloseBtn').addEventListener('click', () => closeOverlays());
+
+window.addEventListener('wheel', e => {
+  if (activeOverlay) return;
+  e.preventDefault();
+  lastWheelTime = performance.now();
+  masterTarget = Math.max(0, Math.min(MAX_SCROLL, masterTarget + e.deltaY * 0.0022));
+}, { passive: false });
+
+let isDragging = false, dragStartY = 0, dragStartScroll = 0, dragMoved = false;
+window.addEventListener('pointerdown', e => {
+  if (activeOverlay || e.target.closest('header, .vernier-rail, .strand-info')) return;
+  isDragging = true; dragMoved = false; dragStartY = e.clientY; dragStartScroll = masterTarget;
+});
+window.addEventListener('pointermove', e => {
+  mouseNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouseNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  pointerActive = true;
+  if (isDragging && !activeOverlay) {
+    const dy = dragStartY - e.clientY;
+    if (Math.abs(dy) > 6) dragMoved = true;
+    lastWheelTime = performance.now();
+    masterTarget = Math.max(0, Math.min(MAX_SCROLL, dragStartScroll + dy * 0.0055));
+  }
+});
+window.addEventListener('pointerup', () => { isDragging = false; });
+
+window.addEventListener('keydown', e => {
+  if (activeOverlay && e.key === 'Escape') { closeOverlays(); return; }
+  if (activeOverlay) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { lastWheelTime = performance.now(); masterTarget = Math.min(MAX_SCROLL, Math.round(masterTarget) + 1); }
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { lastWheelTime = performance.now(); masterTarget = Math.max(0, Math.round(masterTarget) - 1); }
+  else if (e.key === 'Enter' && masterScroll >= 0.85) openDetail(activeCardIdx);
+});
+
+const raycaster = new THREE.Raycaster();
+const clickTargets = cardObjects.map(o => o.shellMesh);
+threeCanvas.addEventListener('click', e => {
+  if (activeOverlay || dragMoved || masterScroll < 0.72) return;
+  const ndc = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(clickTargets, false);
+  if (hits.length > 0) {
+    const idx = hits[0].object.userData.plateIdx;
+    if (idx === activeCardIdx) openDetail(idx);
+    else { lastWheelTime = performance.now(); masterTarget = idx + 1; }
+  }
+});
+
+// ==================== 4. ASCII NOISE & GLYPH SCRAMBLE ENGINE ====================
+function makeAsciiNoise(len = 46) {
+  const ch = '08X#/:._=+;\\';
+  let s = '';
+  for (let i = 0; i < len; i++) s += ch[Math.floor(Math.random() * ch.length)];
+  return s;
+}
+function scrambleDecode(el, finalText, dur = 340) {
+  const glyphs = '08X#/:._=+';
+  const start = performance.now();
+  el.dataset.targetText = finalText;
+  (function step(now) {
+    if (el.dataset.targetText !== finalText) return;
+    const p = Math.min(1, (now - start) / dur);
+    const locked = Math.floor(p * finalText.length);
+    let out = '';
+    for (let i = 0; i < finalText.length; i++) {
+      out += i < locked || finalText[i] === ' ' ? finalText[i] : glyphs[(Math.floor(now / 28) + i * 7) % glyphs.length];
+    }
+    el.textContent = out;
+    if (p < 1) requestAnimationFrame(step);
+    else el.textContent = finalText;
+  })(start);
+}
+
+// ==================== 5. STRAND READOUT & DETAIL CASE STUDY (EXACT OPTICAL-TRACKER WIREFRAME HUD) ====================
+const strandInfo = document.getElementById('strandInfo');
+const leaderSvg = document.getElementById('leaderSvg');
+
+function updateStrandReadout(idx) {
+  if (idx === lastDisplayedIdx) return;
+  lastDisplayedIdx = idx;
+  const p = PLATES[idx];
+  document.getElementById('siNum').textContent = `${p.num} / ${String(PLATES.length - 1).padStart(2, '0')}`;
+  document.getElementById('siCat').textContent = p.cat;
+  scrambleDecode(document.getElementById('siTitle'), p.title, 300);
+  document.getElementById('siSub').textContent = p.sub;
+  document.getElementById('siHw').textContent = p.hw;
+}
+document.getElementById('openActiveCaseBtn').addEventListener('click', () => openDetail(activeCardIdx));
+
+let typoOn = true, trackerOn = true, loupeOn = false;
+const detailView = document.getElementById('view-detail');
+const specStage = document.getElementById('specimenStage');
+const specImg = document.getElementById('specImg');
+const specLoupe = document.getElementById('specLoupe');
+const specTypoLayer = document.getElementById('specTypoLayer');
+const cvOverlay = document.getElementById('cvOverlay');
+const cvArcsSvg = document.getElementById('cvArcsSvg');
+const cvBoxesMount = document.getElementById('cvBoxesMount');
+const cvTelemetryDock = document.getElementById('cvTelemetryDock');
+const cvDockCardsMount = document.getElementById('cvDockCardsMount');
+
+function buildOpticalTracker(plate) {
+  cvBoxesMount.innerHTML = '';
+  cvDockCardsMount.innerHTML = '';
+  cvArcsSvg.innerHTML = '';
+  const boxes = plate.boxes || [];
+
+  // Match SVG viewBox to the plate's true aspect ratio so dashed lines & chevrons never distort!
+  const vw = plate.landscape ? 1000 : 750;
+  const vh = plate.landscape ? 562 : 1000;
+  cvArcsSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+
+  let arcMidX = 0, arcMidY = 0, arcFwdAngle = 0;
+
+  // Draw a long, sweeping 1px dashed quadratic Bezier trajectory arc with crisp inline > chevron connecting Box 0 <-> Box 1
+  if (boxes.length >= 2) {
+    const b0 = boxes[0], b1 = boxes[1];
+    const x0 = (b0.x / 100) * vw, y0 = (b0.y / 100) * vh;
+    const x1 = (b1.x / 100) * vw, y1 = (b1.y / 100) * vh;
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    let nx = -dy / len;
+    let ny = dx / len;
+    const bend = plate.arcBend || -110;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      if (ny > 0) { nx = -nx; ny = -ny; }
+      const dir = bend < 0 ? 1 : -1;
+      nx *= dir; ny *= dir;
+    } else {
+      if (nx < 0) { nx = -nx; ny = -ny; }
+      const dir = bend > 0 ? 1 : -1;
+      nx *= dir; ny *= dir;
+    }
+    const mag = Math.min(Math.abs(bend), len * 0.48);
+    const mx = Math.max(48, Math.min(vw - 48, (x0 + x1) * 0.5 + nx * mag));
+    const my = Math.max(72, Math.min(vh - 72, (y0 + y1) * 0.5 + ny * mag));
+
+    arcMidX = 0.25 * x0 + 0.5 * mx + 0.25 * x1;
+    arcMidY = 0.25 * y0 + 0.5 * my + 0.25 * y1;
+    arcFwdAngle = Math.atan2(y1 - y0, x1 - x0) * (180 / Math.PI);
+
+    cvArcsSvg.innerHTML = `
+      <path class="cv-arc-halo" d="M ${x0.toFixed(1)} ${y0.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}" />
+      <path class="cv-arc-path" d="M ${x0.toFixed(1)} ${y0.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}" />
+      <g id="cvChevron" transform="translate(${arcMidX.toFixed(1)}, ${arcMidY.toFixed(1)}) rotate(${arcFwdAngle.toFixed(1)})">
+        <polyline points="-7,-5 1,0 -7,5" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="3.6" stroke-linecap="square"/>
+        <polyline points="-7,-5 1,0 -7,5" fill="none" stroke="#E04F16" stroke-width="1.8" stroke-linecap="square"/>
+      </g>
+    `;
+  }
+
+  const boxEls = [];
+  const cardEls = [];
+
+  const activateIdx = (targetIdx) => {
+    boxEls.forEach((node, idx) => node.classList.toggle('active', idx === targetIdx));
+    cardEls.forEach((card, idx) => {
+      const isAct = idx === targetIdx;
+      card.classList.toggle('active', isAct);
+      if (isAct) {
+        card.querySelector('.js-noise').textContent = makeAsciiNoise(44);
+        scrambleDecode(card.querySelector('.js-code'), boxes[idx].code, 260);
+      }
+    });
+    const chev = document.getElementById('cvChevron');
+    if (chev) {
+      const ang = targetIdx === 0 ? arcFwdAngle + 180 : arcFwdAngle;
+      chev.setAttribute('transform', `translate(${arcMidX.toFixed(1)}, ${arcMidY.toFixed(1)}) rotate(${ang.toFixed(1)})`);
+    }
+  };
+
+  // Build pure unobstructed 1px tracking boxes on the artwork + synced ASCII readout cards in the side dock!
+  boxes.forEach((b, bi) => {
+    const el = document.createElement('div');
+    el.className = 'cv-bbox'
+      + (bi === 0 ? ' active' : '')
+      + (b.chipRight ? ' chip-right' : '')
+      + (b.chipBot ? ' chip-bot' : '');
+    el.style.left = b.x + '%';
+    el.style.top = b.y + '%';
+    el.style.width = b.w + '%';
+    el.style.height = b.h + '%';
+
+    el.innerHTML = `
+      <span class="cv-dot"></span>
+      <span class="cv-coord-chip">0${bi + 1} · x:${b.px} y:${b.py}</span>
+      <span class="cv-glitch-bar"></span>
+    `;
+
+    el.addEventListener('click', e => { e.stopPropagation(); activateIdx(bi); });
+    el.addEventListener('mouseenter', () => { if (!loupeOn) activateIdx(bi); });
+    cvBoxesMount.appendChild(el);
+    boxEls.push(el);
+
+    const card = document.createElement('div');
+    card.className = 'cv-dock-card' + (bi === 0 ? ' active' : '');
+    card.innerHTML = `
+      <div class="cv-dock-noise js-noise">${makeAsciiNoise(44)}</div>
+      <div class="cv-dock-meta">
+        <span class="cv-dock-kind">0${bi + 1} · ${b.kind}</span>
+        <span class="cv-dock-coord js-code">${b.code}</span>
+      </div>
+      <div class="cv-dock-title">${b.title}</div>
+      <div class="cv-dock-desc">${b.desc}</div>
+    `;
+    card.addEventListener('click', () => activateIdx(bi));
+    card.addEventListener('mouseenter', () => activateIdx(bi));
+    cvDockCardsMount.appendChild(card);
+    cardEls.push(card);
+  });
+}
+
+function openDetail(idx) {
+  activeOverlay = 'detail';
+  activeCardIdx = idx;
+  masterTarget = idx + 1;
+  const p = PLATES[idx];
+  updateNavPill('work');
+  setPeriMode('detail', 'INSPECT // TRACKER');
+
+  document.getElementById('dhIdx').textContent = `${p.num} / ${String(PLATES.length - 1).padStart(2, '0')}`;
+  document.getElementById('dhClient').textContent = `SBD APPAREL · ${p.cat}`;
+  scrambleDecode(document.getElementById('dhTitle'), p.title, 360);
+  document.getElementById('dhSummary').textContent = p.sub;
+  document.getElementById('dhMetaDisc').textContent = p.hw;
+  document.getElementById('dhMetaSpec').textContent = p.spec;
+
+  document.getElementById('dOverview1').textContent = p.overview1;
+  document.getElementById('dOverview2').textContent = p.overview2;
+
+  specImg.src = p.img;
+  specLoupe.style.backgroundImage = `url('${p.img}')`;
+
+  specTypoLayer.className = `ddamn-layer track-${p.track}` + (p.landscape ? ' is-land' : '') + (typoOn ? '' : ' hidden');
+  document.getElementById('specTypoTop').className = 'ddamn-top' + (p.safeRight ? ' safe-right' : '');
+  document.getElementById('specL1').textContent = p.title.toUpperCase();
+  document.getElementById('specL2').textContent = p.hw;
+  document.getElementById('specBotMid').textContent = `${p.id} · ${p.spec}`;
+
+  cvOverlay.classList.toggle('hidden', !trackerOn);
+  cvTelemetryDock.classList.toggle('hidden', !trackerOn);
+  buildOpticalTracker(p);
+
+  const stillsGrid = document.getElementById('stillsGrid');
+  stillsGrid.innerHTML = '';
+  for (let step = 1; step <= 3; step++) {
+    const rIdx = (idx + step) % PLATES.length;
+    const rp = PLATES[rIdx];
+    const item = document.createElement('div');
+    item.className = 'still-item';
+    item.innerHTML = `<div class="still-thumb"><img src="${rp.img}" alt="${rp.title}" loading="lazy"/></div><div class="still-cap">PLATE ${rp.num} / ${rp.title}</div>`;
+    item.addEventListener('click', () => openDetail(rIdx));
+    stillsGrid.appendChild(item);
+  }
+
+  const nextIdx = (idx + 1) % PLATES.length;
+  const np = PLATES[nextIdx];
+  document.getElementById('nextTitle').textContent = `${np.title} ↗`;
+  document.getElementById('nextSub').textContent = `SBD 2024 FORGE / ${np.cat} / ${np.hw}`;
+  document.getElementById('nextProjectBtn').onclick = () => openDetail(nextIdx);
+
+  detailView.scrollTop = 0;
+  detailView.classList.add('active');
+}
+
+document.getElementById('detailBackTop').addEventListener('click', () => closeOverlays());
+document.getElementById('detailBackBot').addEventListener('click', () => closeOverlays());
+
+const btnTypo = document.getElementById('btnTypoToggle');
+const btnPins = document.getElementById('btnPinsToggle');
+const btnLoupe = document.getElementById('btnLoupeToggle');
+btnTypo.addEventListener('click', () => {
+  typoOn = !typoOn;
+  btnTypo.classList.toggle('active', typoOn);
+  btnTypo.textContent = typoOn ? 'TYPO: DDAMN' : 'TYPO: CLEAN';
+  specTypoLayer.classList.toggle('hidden', !typoOn);
+});
+btnPins.addEventListener('click', () => {
+  trackerOn = !trackerOn;
+  btnPins.classList.toggle('active', trackerOn);
+  btnPins.textContent = trackerOn ? 'TRACKER: ON' : 'TRACKER: OFF';
+  cvOverlay.classList.toggle('hidden', !trackerOn);
+  cvTelemetryDock.classList.toggle('hidden', !trackerOn);
+});
+btnLoupe.addEventListener('click', () => {
+  loupeOn = !loupeOn;
+  btnLoupe.classList.toggle('active', loupeOn);
+  btnLoupe.textContent = loupeOn ? '2.4× LOUPE: ON' : '2.4× LOUPE: OFF';
+  if (!loupeOn) specLoupe.classList.remove('show');
+});
+specStage.addEventListener('pointermove', e => {
+  if (!loupeOn) return;
+  const r = specStage.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  const z = 2.4;
+  specLoupe.style.left = x + 'px';
+  specLoupe.style.top = y + 'px';
+  specLoupe.style.backgroundSize = `${r.width * z}px ${r.height * z}px`;
+  specLoupe.style.backgroundPosition = `${-(x * z - 82)}px ${-(y * z - 82)}px`;
+  specLoupe.classList.add('show');
+});
+specStage.addEventListener('pointerleave', () => specLoupe.classList.remove('show'));
+
+let lastDetailScroll = 0, rgbVel = 0;
+detailView.addEventListener('scroll', () => {
+  const st = detailView.scrollTop;
+  rgbVel = Math.min(7.0, rgbVel + Math.abs(st - lastDetailScroll) * 0.12);
+  lastDetailScroll = st;
+}, { passive: true });
+
+document.getElementById('detailHeroCard').addEventListener('pointermove', e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  document.getElementById('detailSheen').style.setProperty('--sx', `${((e.clientX - r.left) / r.width - 0.5) * 110}px`);
+  document.getElementById('detailSheen').style.setProperty('--sy', `${((e.clientY - r.top) / r.height - 0.5) * 60}px`);
+});
+
+// ==================== 6. ENTRANCE PRELOADER ====================
+const preEl = document.getElementById('preloader');
+const preCount = document.getElementById('preCount');
+const preStageTxt = document.getElementById('preStageTxt');
+let introZoom = 1.05;
+
+function runEntrance() {
+  renderer.compile(scene, camera);
+  requestAnimationFrame(() => preEl.classList.add('ignite'));
+
+  const start = performance.now();
+  const dur = 1260;
+  const stages = [
+    'INIT_THREE_GL · COMPILING_OPTICS',
+    'LOADING_KV_A · 12_LAYER_Z_PASS',
+    'CALIBRATING_14_CRYSTAL_SLABS',
+    'FORGE_24 // SYSTEM_ONLINE'
+  ];
+  (function tickPre(now) {
+    const p = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - p, 2.4);
+    preCount.textContent = String(Math.round(eased * 100)).padStart(3, '0') + '%';
+    preStageTxt.textContent = stages[Math.min(3, Math.floor(p * 4))];
+    if (p < 1) requestAnimationFrame(tickPre);
+    else {
+      setTimeout(() => {
+        preEl.classList.add('split');
+        const zStart = performance.now();
+        (function settle(t) {
+          const zp = Math.min(1, (t - zStart) / 720);
+          introZoom = 1.0 + (1 - zp) * (1 - zp) * 0.05;
+          if (zp < 1) requestAnimationFrame(settle);
+          else introZoom = 1.0;
+        })(zStart);
+        setTimeout(() => { preEl.style.display = 'none'; }, 820);
+      }, 140);
+    }
+  })(start);
+}
+
+// ==================== 7. MASTER 60/120FPS LOOP ====================
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  resizeHero();
+  if (!activeOverlay) updateNavPill(masterScroll < 0.5 ? 'hero' : 'work');
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+const clock = new THREE.Clock();
+const tmpAnchor = new THREE.Vector3();
+const prismEmblem3d = document.getElementById('prismEmblem3d');
+const scrollWhisper = document.getElementById('scrollWhisper');
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  const smooth = 1 - Math.exp(-8.5 * dt);
+  if (!pointerActive) {
+    mouseNdc.x = Math.sin(t * 0.65) * 0.35;
+    mouseNdc.y = Math.cos(t * 0.48) * 0.22;
+  }
+  mouseSmooth.lerp(mouseNdc, 1 - Math.exp(-7.0 * dt));
+
+  if (!isDragging && !activeOverlay && performance.now() - lastWheelTime > 180) {
+    let snapTarget = masterTarget;
+    if (masterTarget < 0.42) snapTarget = 0.0;
+    else if (masterTarget < 1.0) snapTarget = 1.0;
+    else snapTarget = Math.round(masterTarget);
+    masterTarget += (snapTarget - masterTarget) * (1 - Math.exp(-6.5 * dt));
+  }
+
+  const prevScroll = masterScroll;
+  masterScroll += (masterTarget - masterScroll) * smooth;
+  const velocity = (masterScroll - prevScroll) / Math.max(dt, 0.001);
+
+  const heroT = Math.max(0, Math.min(1, masterScroll));
+
+  if (!activeOverlay) {
+    const navKey = heroT < 0.5 ? 'hero' : 'work';
+    if (navKey !== lastNavKey) {
+      lastNavKey = navKey;
+      updateNavPill(navKey);
+    }
+  }
+
+  // ---- Option C: High-Key White FRG-10 Curved Grid -> Real-Time Eclipse into Deep Obsidian 3D Strand ----
+  const targetLight = activeOverlay ? 0.0 : Math.max(0, 1.0 - THREE.MathUtils.smoothstep(heroT, 0.06, 0.74));
+  warpGridMat.uniforms.uMouse.value.set(mouseSmooth.x, mouseSmooth.y);
+  warpGridMat.uniforms.uLightness.value = targetLight;
+  warpGridMat.uniforms.uScroll.value = heroT;
+  // Full architectural presence on Hero White Studio -> subtle spatial depth grid behind dark 3D Strand
+  warpGridMat.uniforms.uGridVis.value = THREE.MathUtils.lerp(0.24, 1.0, targetLight);
+  document.body.classList.toggle('theme-light', targetLight > 0.48 && !activeOverlay);
+
+  // ---- Borderless 5-Layer KV-A Scroll-Driven 3D Eclipse & Pull-Back ----
+  const heroVisible = heroT < 0.99 && !activeOverlay;
+  document.getElementById('heroLayer').style.visibility = heroVisible ? 'visible' : 'hidden';
+  scrollWhisper.style.opacity = (!activeOverlay && heroT < 0.06) ? '1' : '0';
+
+  if (heroVisible) {
+    const shrink = 1.0 - THREE.MathUtils.smoothstep(heroT, 0.02, 0.76) * 0.38;
+    const liftY = -THREE.MathUtils.smoothstep(heroT, 0.16, 1.0) * 64;
+    const rotY = heroT * 14 + mouseSmooth.x * 2.2;
+    const rotX = -heroT * 8 - mouseSmooth.y * 1.5;
+    const op = 1.0 - THREE.MathUtils.smoothstep(heroT, 0.56, 0.97);
+
+    // Back Giant FORGE Typography moves deeper & smoothly shifts Charcoal -> Titanium White during scroll eclipse!
+    heroBackTypo.style.opacity = op.toFixed(3);
+    heroBackTypo.style.transform = `translate3d(${(-mouseSmooth.x * 26).toFixed(1)}px, ${(mouseSmooth.y * 15 + liftY * 0.55).toFixed(1)}px, 0) scale(${(0.96 + shrink * 0.04).toFixed(4)})`;
+    const gCol = Math.round(17 + (1 - targetLight) * 238);
+    const rgbStr = `rgb(${gCol},${gCol},${Math.min(255, gCol + 4)})`;
+    hbtGiant.style.color = rgbStr;
+    hbtSbdRow.style.color = rgbStr;
+
+    // Borderless KV-A Cutout Athletes & Metallic Ribbon pass IN FRONT OF FORGE typography!
+    heroKvWrap.style.opacity = op.toFixed(3);
+    heroKvWrap.style.transform = `translate3d(${(mouseSmooth.x * 14).toFixed(1)}px, ${liftY.toFixed(2)}vh, 0) scale(${(shrink * introZoom).toFixed(4)}) rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg)`;
+
+    hgl.clearColor(0, 0, 0, 0);
+    hgl.clear(hgl.COLOR_BUFFER_BIT);
+    hgl.uniform2f(uHeroMouse, mouseSmooth.x, -mouseSmooth.y);
+    hgl.uniform1f(uHeroScroll, heroT);
+    hgl.drawArrays(hgl.TRIANGLE_STRIP, 0, 4);
+
+    // Foreground 3D Chalk Particles
+    const cw = heroChalk.width, ch = heroChalk.height;
+    hcCtx.clearRect(0, 0, cw, ch);
+    for (const p of chalkPts) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.y < -0.04) { p.y = 1.04; p.x = Math.random(); }
+      const px = (p.x - mouseSmooth.x * 0.032 * p.z) * cw;
+      const py = (p.y + mouseSmooth.y * 0.022 * p.z) * ch;
+      hcCtx.beginPath();
+      hcCtx.arc(px, py, p.r * (cw / 1440) * p.z, 0, Math.PI * 2);
+      hcCtx.fillStyle = targetLight > 0.5
+        ? `rgba(224,79,22,${(p.a * 0.42 * op).toFixed(2)})`
+        : `rgba(255,255,255,${(p.a * 0.65 * op).toFixed(2)})`;
+      hcCtx.fill();
+    }
+  }
+
+  // ---- Point Cloud & 14 True-Color 3D Glass Cards ----
+  const strandPos = masterScroll - 1.0;
+  activeCardIdx = Math.max(0, Math.min(PLATES.length - 1, Math.round(strandPos)));
+
+  pcMat.uniforms.uTime.value = t;
+  pcMat.uniforms.uVelocity.value = velocity;
+  pcMat.uniforms.uMouseWorld.value.set(mouseSmooth.x * 5.6, mouseSmooth.y * 3.4);
+  pcMat.uniforms.uDarkFade.value = THREE.MathUtils.smoothstep(heroT, 0.25, 0.88);
+
+  const strandVis = THREE.MathUtils.smoothstep(heroT, 0.24, 0.92);
+  const strandRiseY = (1.0 - strandVis) * -4.2;
+  const pointerLightWorld = new THREE.Vector3(mouseSmooth.x * 4.5, mouseSmooth.y * 3.2, 5.2);
+  const dispDyn = 0.024 + Math.min(0.06, Math.abs(velocity) * 0.015);
+
+  let activeObj = null;
+  for (let i = 0; i < cardObjects.length; i++) {
+    const obj = cardObjects[i];
+    const d = i - strandPos;
+    const absD = Math.abs(d);
+    const isAct = i === activeCardIdx ? 1.0 : 0.0;
+
+    const x = -1.32 - Math.pow(absD, 1.48) * 0.28 + Math.sin(d * 0.72) * 0.24 - mouseSmooth.x * 0.14;
+    const y = -d * 2.55 + strandRiseY;
+    const z = -Math.pow(absD, 1.32) * 1.45 + isAct * 0.36;
+
+    const velPitch = THREE.MathUtils.clamp(velocity * 0.04, -0.22, 0.22);
+    const rx = d * 0.22 + velPitch - mouseSmooth.y * (0.14 * isAct + 0.04);
+    const ry = 0.26 + d * 0.12 + mouseSmooth.x * (0.22 * isAct + 0.06);
+    const rz = -d * 0.06;
+
+    obj.grp.position.set(x, y, z);
+    obj.grp.rotation.set(rx, ry, rz);
+    obj.grp.scale.setScalar(Math.max(0.58, 1.0 - absD * 0.11));
+
+    const cardOpacity = Math.max(0, 1.0 - absD * 0.36) * strandVis * (activeOverlay ? 0.12 : 1.0);
+    obj.grp.visible = cardOpacity > 0.02;
+
+    obj.coreMat.uniforms.uOpacity.value = cardOpacity;
+    obj.coreMat.uniforms.uIsActive.value = THREE.MathUtils.lerp(obj.coreMat.uniforms.uIsActive.value, isAct, 0.12);
+    obj.coreMat.uniforms.uTilt.value.set(mouseSmooth.x, mouseSmooth.y);
+
+    obj.shellMat.uniforms.uTime.value = t;
+    obj.shellMat.uniforms.uOpacity.value = cardOpacity;
+    obj.shellMat.uniforms.uIsActive.value = obj.coreMat.uniforms.uIsActive.value;
+    obj.shellMat.uniforms.uDispersion.value = dispDyn;
+    obj.shellMat.uniforms.uPointerLight.value.copy(pointerLightWorld);
+    obj.shellMat.uniforms.uTilt.value.set(mouseSmooth.x, mouseSmooth.y);
+
+    if (i === activeCardIdx) activeObj = obj;
+  }
+
+  renderer.render(scene, camera);
+
+  // ---- 3D -> 2D 1px Oblique Leader Line ----
+  const showStrandUI = strandVis > 0.72 && !activeOverlay;
+  strandInfo.classList.toggle('visible', showStrandUI);
+  if (showStrandUI && activeObj) {
+    updateStrandReadout(activeCardIdx);
+    activeObj.grp.updateMatrixWorld();
+    tmpAnchor.set(activeObj.halfW, activeObj.halfH * 0.06, 0.058).applyMatrix4(activeObj.grp.matrixWorld).project(camera);
+    const x1 = (tmpAnchor.x * 0.5 + 0.5) * window.innerWidth;
+    const y1 = (-tmpAnchor.y * 0.5 + 0.5) * window.innerHeight;
+    const ir = strandInfo.getBoundingClientRect();
+    const x2 = ir.left - 28;
+    const y2 = ir.top + 48;
+    const xm = x1 + (x2 - x1) * 0.45;
+    leaderSvg.innerHTML = `
+      <polyline points="${x1.toFixed(1)},${y1.toFixed(1)} ${xm.toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1"/>
+      <rect x="${(x1 - 3).toFixed(1)}" y="${(y1 - 3).toFixed(1)}" width="6" height="6" fill="#E04F16"/>
+      <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="2.5" fill="#FFFFFF"/>
+    `;
+  } else {
+    leaderSvg.innerHTML = '';
+  }
+
+  // ---- Peripheral Progress & Mode Icon ----
+  const overallPct = Math.round((masterScroll / MAX_SCROLL) * 100);
+  document.getElementById('periPct').textContent = String(overallPct).padStart(3, '0') + '%';
+  const vernierIdx = masterScroll < 0.5 ? 0 : activeCardIdx + 1;
+  tickNodes.forEach((tn, idx) => tn.classList.toggle('active', idx === vernierIdx));
+  const litCount = Math.round((masterScroll / MAX_SCROLL) * 14);
+  ledNodes.forEach((ln, idx) => {
+    ln.classList.toggle('lit', idx < litCount);
+    ln.classList.toggle('cur', idx === Math.max(0, Math.min(13, litCount - 1)) && masterScroll > 0.02);
+  });
+  if (!activeOverlay) {
+    if (heroT < 0.5) setPeriMode('hero', 'KV_A // DEPTH');
+    else setPeriMode('strand', `STRAND // ${PLATES[activeCardIdx].num}`);
+  }
+
+  if (activeOverlay === 'detail') {
+    rgbVel *= 0.86;
+    document.documentElement.style.setProperty('--rgb-shift', (rgbVel > 0.15 ? rgbVel.toFixed(2) : '0') + 'px');
+    const ry = Math.sin(t * 0.9) * 26 + mouseSmooth.x * 22;
+    const rx = Math.cos(t * 0.65) * 10 + mouseSmooth.y * 14;
+    prismEmblem3d.style.transform = `rotateY(${ry.toFixed(1)}deg) rotateX(${rx.toFixed(1)}deg)`;
+  }
+}
+
+window.addEventListener('load', () => { updateNavPill('hero'); runEntrance(); });
+setTimeout(() => updateNavPill('hero'), 140);
+animate();
+</script>
+</body>
+</html>

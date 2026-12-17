@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SBD 2024 FORGE :: 3D Key Visual Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=JetBrains+Mono:wght@500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --orange: #E04F16;
+    --bg: #040507;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  #pointCloud {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    display: block;
+  }
+
+  .stage {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(16px, 4vw, 48px);
+    perspective: 1400px;
+  }
+
+  .hero-shell {
+    position: relative;
+    width: min(1080px, 88vw);
+    aspect-ratio: 16 / 9;
+    max-height: 86vh;
+    border-radius: 14px;
+    overflow: hidden;
+    will-change: transform;
+    transform-style: preserve-3d;
+    background: #FFFFFF;
+    cursor: crosshair;
+    box-shadow:
+      0 34px 96px rgba(0, 0, 0, 0.78),
+      0 0 0 1px rgba(255, 255, 255, 0.14),
+      0 0 56px rgba(224, 79, 22, 0.09);
+  }
+
+  /* Unified Forge Silver + Pure White + Ember Orange Optical Bevel Frame */
+  .hero-shell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(
+      132deg,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(203, 210, 220, 0.55) 28%,
+      rgba(224, 79, 22, 0.88) 54%,
+      rgba(255, 255, 255, 0.85) 82%,
+      rgba(203, 210, 220, 0.65) 100%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 8;
+  }
+
+  .hero-sheen {
+    position: absolute;
+    inset: -35%;
+    background: linear-gradient(
+      118deg,
+      transparent 38%,
+      rgba(255, 255, 255, 0.04) 46%,
+      rgba(255, 255, 255, 0.16) 50%,
+      rgba(255, 255, 255, 0.04) 54%,
+      transparent 62%
+    );
+    transform: translate3d(var(--sx, 0px), var(--sy, 0px), 0);
+    pointer-events: none;
+    z-index: 6;
+    transition: transform 0.2s ease-out;
+  }
+
+  #heroGl {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #heroTypoPlane {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    will-change: transform;
+    z-index: 3;
+  }
+  #heroTypoPlane svg { width: 100%; height: 100%; display: block; }
+
+  #heroChalk {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 4;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+
+<canvas id="pointCloud"></canvas>
+
+<main class="stage">
+  <div class="hero-shell" id="heroShell">
+    <canvas id="heroGl"></canvas>
+    <div id="heroTypoPlane">
+      <svg viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg" id="heroTypoSvg"></svg>
+    </div>
+    <canvas id="heroChalk"></canvas>
+    <div class="hero-sheen" id="heroSheen"></div>
+  </div>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ==================== 1. OFFICIAL SBD VECTOR A1 TYPOGRAPHY ====================
+const SBD_PATHS = `
+  <path d="M356.5,100.3c0-7.9-6.5-14-13.7-14h-42.4v28.7h42.4c7.2,0,13.7-6.5,13.7-14.7Z"/>
+  <path d="M344.9,171.1h-44.5v31.1h44.5c9.9,0,16.1-6.8,16.1-15.4s-6.2-15.7-16.1-15.7Z"/>
+  <path d="M624.8,46.2C597.5,16.4,560,0,519.3,0H98.6c-27,0-52.1,10.6-70.7,29.7-8.8,9.1-15.7,19.6-20.5,31.4C2.5,73.1,0,85.7,0,98.6v190.2h519.3c40.6,0,78-16.2,105.2-45.5,12.4-13.4,22.2-28.9,29-46s10.3-34.9,10.3-52.9c0-35.5-14.3-71.2-39-98.2ZM519.3,258.6h-90.7v-36.7c-4.3,11.8-21.1,36.7-57.4,36.7h-139.9v-36.7c-9.3,19.6-30.2,36.7-75.7,36.7H30.2v-63c0,0,128.3,0,128.3,0h.1c3.3,0,6.1-2.2,6.9-5.2.2-.7.3-1.4.3-2.3-.1-3.2-2.3-6-6-6.9-14.5-3.3-48.5-9.7-61.3-12.3-25.2-5.2-68.4-16.7-68.4-70.4S59,30.1,98.5,30.1h126l-11.1,63.2-106.4.2c-.5,0-1,.1-1.4.1s-.2.1-.3.1-.2.1-.3.1c-3,.9-5.1,3.6-5.1,6.9v.8c.1,2.8,1.9,5.5,5.6,6.3,3.8.9,40.4,7.9,65.5,13.1,16.4,3.4,47.3,10.5,60.3,36.7V30.1h136c24.9,0,53.9,19.7,53.9,58.2s-12.2,42.8-36.3,52.9c20.8,4.4,36.7,17.9,43.7,35V30.1h90.7c69.8,0,114.3,59.1,114.3,114.2,0,56.8-45.2,114.3-114.3,114.3Z"/>
+  <path d="M519.3,93h-21.6v102.6h21.3c27.3,0,51.5-22.1,51.5-50.8-.1-29.8-24.8-51.8-51.2-51.8Z"/>
+`;
+const sbdLogo = (x, y, w, fill) => `<g transform="translate(${x},${y}) scale(${(w/663.8).toFixed(5)})" fill="${fill}">${SBD_PATHS}</g>`;
+document.getElementById('heroTypoSvg').innerHTML = `
+  <g>
+    <text x="40" y="40" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700" letter-spacing="2.2" fill="#111317">WINTER 2024</text>
+    <text x="40" y="56" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="600" letter-spacing="1.6" fill="rgba(17,19,23,0.62)">LIMITED EDITION</text>
+    <line x1="40" y1="65" x2="140" y2="65" stroke="#E04F16" stroke-width="2"/>
+  </g>
+  <g>
+    ${sbdLogo(718, 20, 108, '#E04F16')}
+    <line x1="650" y1="82" x2="726" y2="82" stroke="rgba(17,19,23,0.22)" stroke-width="1"/>
+    <text x="772" y="86" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700" letter-spacing="3.5" fill="#111317">2024</text>
+    <line x1="818" y1="82" x2="894" y2="82" stroke="rgba(17,19,23,0.22)" stroke-width="1"/>
+    <text x="772" y="170" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="104" font-weight="900" letter-spacing="7" fill="#111317">FORGE</text>
+    <text x="776" y="194" text-anchor="middle" font-family="'Montserrat', sans-serif" font-size="9" font-weight="800" letter-spacing="2.4" fill="#E04F16">STRENGTH · BELIEF · DETERMINATION</text>
+  </g>
+  <g>
+    <text x="614" y="852" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="700" letter-spacing="2.2" fill="#111317">THE FORGE COLLECTION</text>
+    <text x="614" y="870" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="600" letter-spacing="1.4" fill="rgba(17,19,23,0.62)">SHEFFIELD, GB · 13MM / 7MM · EST. 2013</text>
+  </g>
+`;
+
+// ==================== 2. THREE.JS INTERACTIVE POINT-CLOUD BACKDROP ====================
+const pcCanvas = document.getElementById('pointCloud');
+const renderer = new THREE.WebGLRenderer({ canvas: pcCanvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#040507');
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 60);
+camera.position.set(0, 0, 7.6);
+
+const PC_COUNT = 2200;
+const pcPos = new Float32Array(PC_COUNT * 3);
+const pcBase = new Float32Array(PC_COUNT * 3);
+const pcSeed = new Float32Array(PC_COUNT * 3);
+for (let i = 0; i < PC_COUNT; i++) {
+  const t = i / PC_COUNT;
+  const wave = t * Math.PI * 5.0;
+  const x = (t - 0.5) * 16.5 + (Math.random() - 0.5) * 2.4;
+  const y = Math.sin(wave) * 2.8 + (Math.random() - 0.5) * 6.4;
+  const z = -1.5 - Math.random() * 11.5;
+  pcPos[i*3] = pcBase[i*3] = x;
+  pcPos[i*3+1] = pcBase[i*3+1] = y;
+  pcPos[i*3+2] = pcBase[i*3+2] = z;
+  pcSeed[i*3] = Math.random() * 6.28;
+  pcSeed[i*3+1] = 1.2 + Math.random() * 2.8;
+  pcSeed[i*3+2] = Math.random();
+}
+const pcGeo = new THREE.BufferGeometry();
+pcGeo.setAttribute('position', new THREE.BufferAttribute(pcPos, 3));
+pcGeo.setAttribute('aBase', new THREE.BufferAttribute(pcBase, 3));
+pcGeo.setAttribute('aSeed', new THREE.BufferAttribute(pcSeed, 3));
+
+const pcMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  uniforms: {
+    uTime: { value: 0 },
+    uMouseWorld: { value: new THREE.Vector2(99, 99) },
+    uAccent: { value: new THREE.Color('#E04F16') }
+  },
+  vertexShader: `
+    attribute vec3 aBase;
+    attribute vec3 aSeed;
+    uniform float uTime;
+    uniform vec2 uMouseWorld;
+    varying float vTone;
+    varying float vFade;
+    void main() {
+      vec3 p = aBase;
+      p.x += sin(uTime * 0.34 + aSeed.x) * 0.22;
+      p.y += cos(uTime * 0.28 + aSeed.x * 1.3) * 0.18;
+      vec2 diff = p.xy - uMouseWorld;
+      float dist = length(diff);
+      float radius = 2.15;
+      vFade = 1.0;
+      if (dist < radius && dist > 0.001) {
+        float force = pow(1.0 - dist / radius, 1.8);
+        p.xy += normalize(diff) * force * 1.15;
+        vFade = mix(0.18, 1.0, dist / radius);
+      }
+      vTone = aSeed.z;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = clamp(aSeed.y * (13.5 / -mv.z), 1.4, 7.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uAccent;
+    varying float vTone;
+    varying float vFade;
+    void main() {
+      float r = length(gl_PointCoord - 0.5);
+      if (r > 0.5) discard;
+      float soft = smoothstep(0.5, 0.08, r);
+      vec3 cWhite  = vec3(0.96, 0.96, 0.97);
+      vec3 cSilver = vec3(0.68, 0.70, 0.74);
+      vec3 col = vTone < 0.52 ? cWhite : (vTone < 0.80 ? uAccent : cSilver);
+      gl_FragColor = vec4(col, soft * vFade * 0.72);
+    }
+  `
+});
+scene.add(new THREE.Points(pcGeo, pcMat));
+
+// ==================== 3. 2.5K KV-A 12-LAYER POM WEBGL DEPTH ENGINE ====================
+const heroGl = document.getElementById('heroGl');
+const hgl = heroGl.getContext('webgl', { antialias: true });
+const hVs = `attribute vec2 aPos; varying vec2 vUv; void main(){ vUv = aPos*0.5+0.5; vUv.y = 1.0-vUv.y; gl_Position = vec4(aPos,0.0,1.0); }`;
+const hFs = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform sampler2D uOrig, uBg, uDepth;
+  uniform vec2 uMouse;
+  void main() {
+    vec2 uv = (vUv - 0.5) * 0.962 + 0.5;
+    vec2 dir = uMouse * vec2(0.024, 0.018);
+    float bestD = 0.0; vec2 bestUv = uv;
+    for (int i = 0; i <= 12; i++) {
+      float t = 1.0 - float(i) / 12.0;
+      vec2 su = clamp(uv - dir * (t - 0.38), 0.001, 0.999);
+      float d = texture2D(uDepth, su).r;
+      if (d >= t - 0.04) { bestD = d; bestUv = su; break; }
+    }
+    vec3 bg = texture2D(uBg, clamp(uv + dir * 0.25, 0.001, 0.999)).rgb;
+    vec3 fg = texture2D(uOrig, bestUv).rgb;
+    vec3 col = mix(bg, fg, smoothstep(0.14, 0.36, bestD));
+    float spec = exp(-distance(vUv, vec2(0.5 + uMouse.x*0.4, 0.35 + uMouse.y*0.3)) * 2.8) * bestD * 0.06;
+    gl_FragColor = vec4(col + vec3(1.0, 0.96, 0.92) * spec, 1.0);
+  }
+`;
+function mkS(g, t, s) { const sh = g.createShader(t); g.shaderSource(sh, s); g.compileShader(sh); return sh; }
+const hProg = hgl.createProgram();
+hgl.attachShader(hProg, mkS(hgl, hgl.VERTEX_SHADER, hVs));
+hgl.attachShader(hProg, mkS(hgl, hgl.FRAGMENT_SHADER, hFs));
+hgl.linkProgram(hProg);
+hgl.useProgram(hProg);
+const hBuf = hgl.createBuffer();
+hgl.bindBuffer(hgl.ARRAY_BUFFER, hBuf);
+hgl.bufferData(hgl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), hgl.STATIC_DRAW);
+const hLoc = hgl.getAttribLocation(hProg, 'aPos');
+hgl.enableVertexAttribArray(hLoc);
+hgl.vertexAttribPointer(hLoc, 2, hgl.FLOAT, false, 0, 0);
+
+function loadHeroTex(unit, url) {
+  const tex = hgl.createTexture();
+  hgl.activeTexture(hgl.TEXTURE0 + unit);
+  hgl.bindTexture(hgl.TEXTURE_2D, tex);
+  hgl.texParameteri(hgl.TEXTURE_2D, hgl.TEXTURE_WRAP_S, hgl.CLAMP_TO_EDGE);
+  hgl.texParameteri(hgl.TEXTURE_2D, hgl.TEXTURE_WRAP_T, hgl.CLAMP_TO_EDGE);
+  hgl.texParameteri(hgl.TEXTURE_2D, hgl.TEXTURE_MIN_FILTER, hgl.LINEAR);
+  hgl.texParameteri(hgl.TEXTURE_2D, hgl.TEXTURE_MAG_FILTER, hgl.LINEAR);
+  hgl.texImage2D(hgl.TEXTURE_2D, 0, hgl.RGBA, 1, 1, 0, hgl.RGBA, hgl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
+  const im = new Image();
+  im.onload = () => {
+    hgl.activeTexture(hgl.TEXTURE0 + unit);
+    hgl.bindTexture(hgl.TEXTURE_2D, tex);
+    hgl.texImage2D(hgl.TEXTURE_2D, 0, hgl.RGBA, hgl.RGBA, hgl.UNSIGNED_BYTE, im);
+  };
+  im.src = url;
+}
+loadHeroTex(0, '../assets/kv/00_KV_A_Original.jpg?v=hd2k');
+loadHeroTex(1, '../assets/kv/01_Layer0_CleanRibbonBG.jpg');
+loadHeroTex(2, '../assets/kv/02_DepthMap_ZPass.jpg');
+hgl.uniform1i(hgl.getUniformLocation(hProg, 'uOrig'), 0);
+hgl.uniform1i(hgl.getUniformLocation(hProg, 'uBg'), 1);
+hgl.uniform1i(hgl.getUniformLocation(hProg, 'uDepth'), 2);
+const uHeroMouse = hgl.getUniformLocation(hProg, 'uMouse');
+
+const heroShell = document.getElementById('heroShell');
+const heroTypoPlane = document.getElementById('heroTypoPlane');
+const heroChalk = document.getElementById('heroChalk');
+const heroSheen = document.getElementById('heroSheen');
+const hcCtx = heroChalk.getContext('2d');
+const chalkPts = Array.from({ length: 44 }, () => ({
+  x: Math.random(), y: Math.random(), z: 0.4 + Math.random() * 0.85,
+  r: 1 + Math.random() * 2.0, vx: (Math.random()-0.5)*0.00016, vy: -0.00014 - Math.random()*0.0002, a: 0.25 + Math.random()*0.48
+}));
+
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(heroShell.clientWidth * dpr));
+  const h = Math.max(1, Math.round(heroShell.clientHeight * dpr));
+  if (heroGl.width !== w || heroGl.height !== h) {
+    heroGl.width = w; heroGl.height = h;
+    heroChalk.width = w; heroChalk.height = h;
+    hgl.viewport(0, 0, w, h);
+  }
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+const mouse = { x: 0, y: 0 }, smooth = { x: 0, y: 0 };
+let pointerActive = false;
+window.addEventListener('pointermove', e => {
+  pointerActive = true;
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  heroSheen.style.setProperty('--sx', `${mouse.x * 46}px`);
+  heroSheen.style.setProperty('--sy', `${-mouse.y * 28}px`);
+});
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  if (!pointerActive) {
+    mouse.x = Math.sin(t * 0.65) * 0.35;
+    mouse.y = Math.cos(t * 0.48) * 0.22;
+  }
+  const f = 1 - Math.exp(-7.0 * dt);
+  smooth.x += (mouse.x - smooth.x) * f;
+  smooth.y += (mouse.y - smooth.y) * f;
+
+  pcMat.uniforms.uTime.value = t;
+  pcMat.uniforms.uMouseWorld.value.set(smooth.x * 5.6, smooth.y * 3.4);
+  renderer.render(scene, camera);
+
+  heroShell.style.transform = `rotateY(${(smooth.x * 2.4).toFixed(2)}deg) rotateX(${(-smooth.y * 1.8).toFixed(2)}deg)`;
+  heroTypoPlane.style.transform = `translate3d(${(-smooth.x * 12).toFixed(1)}px, ${(smooth.y * 8).toFixed(1)}px, 0) rotateY(${(smooth.x * 2.8).toFixed(2)}deg) rotateX(${(smooth.y * 1.8).toFixed(2)}deg)`;
+
+  hgl.uniform2f(uHeroMouse, smooth.x, -smooth.y);
+  hgl.drawArrays(hgl.TRIANGLE_STRIP, 0, 4);
+
+  hcCtx.clearRect(0, 0, heroChalk.width, heroChalk.height);
+  for (const p of chalkPts) {
+    p.x += p.vx; p.y += p.vy;
+    if (p.y < -0.04) { p.y = 1.04; p.x = Math.random(); }
+    const px = (p.x - smooth.x * 0.026 * p.z) * heroChalk.width;
+    const py = (p.y + smooth.y * 0.02 * p.z) * heroChalk.height;
+    hcCtx.beginPath();
+    hcCtx.arc(px, py, p.r * (heroChalk.width / 1280) * p.z, 0, Math.PI * 2);
+    hcCtx.fillStyle = `rgba(255,255,255,${p.a.toFixed(2)})`;
+    hcCtx.fill();
+  }
+}
+animate();
+</script>
+</body>
+</html>

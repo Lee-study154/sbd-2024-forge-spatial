@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="title desc">
+  <title id="title">SBD 2024 FORGE — Spatial Three.js Campaign Showcase</title>
+  <desc id="desc">An interactive Three.js and WebGL spatial exhibition featuring a borderless 5-layer depth hero, scroll-driven light-to-dark eclipse, 14 true-color 3D smoked-glass slabs, and a zero-occlusion optical-tracker workbench.</desc>
+
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07090D"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </linearGradient>
+    <linearGradient id="emberLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E04F16" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#E04F16" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#E04F16" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="glassEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.82"/>
+      <stop offset="52%" stop-color="#E04F16" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#CBD2DC" stop-opacity="0.55"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect width="1200" height="380" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <rect width="1200" height="380" fill="url(#bgGrad)"/>
+
+    <!-- Subtle FRG-10 curved perspective grid lines on the right depth stage -->
+    <g stroke="#CBD2DC" stroke-opacity="0.11" stroke-width="1" fill="none">
+      <path d="M 650 380 Q 920 265 1200 380"/>
+      <path d="M 620 330 Q 920 232 1200 330"/>
+      <path d="M 610 278 Q 920 202 1200 278"/>
+      <path d="M 620 222 Q 920 174 1200 222"/>
+      <path d="M 650 160 Q 920 144 1200 160"/>
+      <path d="M 760 40 Q 800 210 710 380"/>
+      <path d="M 865 40 Q 890 210 860 380"/>
+      <path d="M 970 40 Q 980 210 1010 380"/>
+      <path d="M 1075 40 Q 1085 210 1155 380"/>
+    </g>
+    <rect x="640" y="254" width="560" height="1.5" fill="url(#emberLine)"/>
+
+    <!-- Left 58%: Project Identity & Plain-Language Value -->
+    <g id="title-block" transform="translate(60 56)">
+      <rect x="0" y="0" width="372" height="32" rx="16" fill="#12151C" stroke="#E04F16" stroke-opacity="0.55" stroke-width="1.2"/>
+      <circle cx="18" cy="16" r="4.5" fill="#E04F16"/>
+      <text x="34" y="21.5" fill="#CBD2DC" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700" letter-spacing="1.6">THREE.JS · WEBGL SPATIAL ARCHIVE</text>
+
+      <text x="0" y="106" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="60" font-weight="800" letter-spacing="-1.2">SBD 2024 FORGE</text>
+
+      <text x="0" y="152" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="22" font-weight="500">Interactive 3D campaign showcase with 12-layer depth</text>
+      <text x="0" y="184" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="22" font-weight="500">parallax, smoked-glass slabs, and optical telemetry HUD.</text>
+
+      <!-- Compact spec pills -->
+      <g transform="translate(0 218)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600">
+        <rect x="0" y="0" width="168" height="38" rx="8" fill="#101319" stroke="#FFFFFF" stroke-opacity="0.16"/>
+        <text x="18" y="24.5" fill="#FFFFFF">14 3D SLABS</text>
+
+        <rect x="182" y="0" width="196" height="38" rx="8" fill="#101319" stroke="#E04F16" stroke-opacity="0.65"/>
+        <text x="200" y="24.5" fill="#E04F16">12-LAYER POM</text>
+
+        <rect x="392" y="0" width="176" height="38" rx="8" fill="#101319" stroke="#FFFFFF" stroke-opacity="0.16"/>
+        <text x="410" y="24.5" fill="#CBD2DC">ZERO BUILD</text>
+      </g>
+    </g>
+
+    <!-- Right 42%: Project-Native Spatial Proof (3D Glass Strand + Optical Reticle Motif) -->
+    <g id="spatial-diagram" transform="translate(730 48)">
+      <!-- Back stacked 3D slab -->
+      <rect x="168" y="18" width="164" height="218" rx="14" fill="#0B0D12" stroke="#CBD2DC" stroke-opacity="0.26" stroke-width="1.2" transform="rotate(6 250 127)"/>
+      <!-- Middle active 3D smoked-glass slab -->
+      <rect x="92" y="42" width="184" height="238" rx="14" fill="#0F1218" stroke="url(#glassEdge)" stroke-width="2"/>
+      <!-- Inset high-key white artwork plate inside dark slab -->
+      <rect x="108" y="70" width="152" height="156" rx="8" fill="#F6F7F9"/>
+      <!-- Minimal industrial belt geometry inside specimen -->
+      <path d="M 108 134 Q 184 114 260 144 L 260 176 Q 184 146 108 166 Z" fill="#14161A"/>
+      <rect x="136" y="132" width="54" height="22" rx="4" fill="#E04F16"/>
+      <circle cx="212" cy="147" r="3" fill="#F6F7F9"/>
+      <circle cx="228" cy="152" r="3" fill="#F6F7F9"/>
+      <circle cx="244" cy="157" r="3" fill="#F6F7F9"/>
+      <text x="110" y="61" fill="#8A909E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700">02</text>
+      <text x="228" y="61" fill="#8A909E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">2024</text>
+      <text x="110" y="250" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="600">Forge 13mm</text>
+      <circle cx="254" cy="264" r="4.5" fill="#E04F16"/>
+
+      <!-- Optical Tracker Reticle Boxes + Sweeping Dashed Bezier Trajectory Arc -->
+      <rect x="148" y="124" width="38" height="36" fill="none" stroke="#E04F16" stroke-width="1.6"/>
+      <circle cx="167" cy="142" r="3.2" fill="#E04F16"/>
+      <rect x="147" y="106" width="84" height="17" fill="#E04F16"/>
+      <text x="152" y="119" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">01 · MAT</text>
+
+      <rect x="298" y="196" width="44" height="38" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+      <circle cx="320" cy="215" r="3.2" fill="#FFFFFF"/>
+      <rect x="297" y="178" width="96" height="17" fill="#181C24" stroke="#FFFFFF" stroke-opacity="0.35"/>
+      <text x="303" y="191" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">02 · HUD</text>
+
+      <path d="M 167 142 Q 258 92 320 215" fill="none" stroke="#E04F16" stroke-width="1.6" stroke-dasharray="6 5"/>
+      <polyline points="244,126 254,132 246,141" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="square"/>
+    </g>
+
+    <rect width="1200" height="380" rx="24" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5"/>
+  </g>
+</svg>

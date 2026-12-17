@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="310" viewBox="0 0 1200 310" role="img" aria-labelledby="title desc">
+  <title id="title">Four-Stage Real-Time WebGL Spatial Pipeline</title>
+  <desc id="desc">Architecture flow from 2.5K KV-A 3D layer decomposition through WebGL POM parallax and Three.js smoked-glass cards to the zero-occlusion optical telemetry workbench.</desc>
+
+  <rect width="1200" height="310" rx="20" fill="#06080C" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.2"/>
+
+  <!-- Dashed optical trajectory connectors -->
+  <g fill="none" stroke="#E04F16" stroke-width="2" stroke-dasharray="6 5">
+    <path d="M 294 155 Q 312 135 330 155"/>
+    <path d="M 578 155 Q 596 135 614 155"/>
+    <path d="M 862 155 Q 880 135 898 155"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="square">
+    <polyline points="322,148 331,155 322,162"/>
+    <polyline points="606,148 615,155 606,162"/>
+    <polyline points="890,148 899,155 890,162"/>
+  </g>
+
+  <!-- Stage 01 -->
+  <g transform="translate(46 46)">
+    <rect width="248" height="218" rx="14" fill="#10131A" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.2"/>
+    <text x="22" y="40" fill="#E04F16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700">01 · DECOMPOSE</text>
+    <text x="22" y="78" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="24" font-weight="700">KV-A 3D Layers</text>
+    <text x="22" y="116" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">2.5K Master + Clean BG</text>
+    <text x="22" y="144" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">Z-Pass Depth Map</text>
+    <text x="22" y="172" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">2.5K Vision Alpha Matte</text>
+  </g>
+
+  <!-- Stage 02 -->
+  <g transform="translate(330 46)">
+    <rect width="248" height="218" rx="14" fill="#10131A" stroke="#E04F16" stroke-opacity="0.6" stroke-width="1.4"/>
+    <text x="22" y="40" fill="#E04F16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700">02 · HERO STAGE</text>
+    <text x="22" y="78" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="24" font-weight="700">POM + Eclipse</text>
+    <text x="22" y="116" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">12-Step GLSL Parallax</text>
+    <text x="22" y="144" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">Curved Fisheye Grid</text>
+    <text x="22" y="172" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">Light → Dark Scroll</text>
+  </g>
+
+  <!-- Stage 03 -->
+  <g transform="translate(614 46)">
+    <rect width="248" height="218" rx="14" fill="#10131A" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.2"/>
+    <text x="22" y="40" fill="#E04F16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700">03 · 3D STRAND</text>
+    <text x="22" y="78" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="24" font-weight="700">14 Glass Slabs</text>
+    <text x="22" y="116" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">RoundedBox Geometry</text>
+    <text x="22" y="144" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">1:1 sRGB Passthrough</text>
+    <text x="22" y="172" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">2,200 Particle Void</text>
+  </g>
+
+  <!-- Stage 04 -->
+  <g transform="translate(898 46)">
+    <rect width="256" height="218" rx="14" fill="#10131A" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.2"/>
+    <text x="22" y="40" fill="#E04F16" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700">04 · INSPECT</text>
+    <text x="22" y="78" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="24" font-weight="700">Optical HUD</text>
+    <text x="22" y="116" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">1px Reticle &amp; Arcs</text>
+    <text x="22" y="144" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">Zero-Occlusion Dock</text>
+    <text x="22" y="172" fill="#CBD2DC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18">2.4× Precision Loupe</text>
+  </g>
+</svg>
